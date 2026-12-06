@@ -476,8 +476,7 @@ function viewDate(){
     h += '<button class="day' + (S.date === k ? ' sel' : '') + '" ' + (open ? 'onclick="pickDate(\'' + k + '\')"' : 'disabled') + '>' +
       '<small>' + top + '</small><b>' + d.getDate() + '</b><i>' + MO[d.getMonth()] + '</i></button>';
   }
-  h += '</div><button class="more' + (S.calOpen ? ' open' : '') + '" onclick="toggleCal()">Ver calendário completo ' + I.down + '</button>';
-  if (S.calOpen) h += viewCal();
+  h += '</div><div style="height:14px"></div>' + viewCal();
   return h;
 }
 
