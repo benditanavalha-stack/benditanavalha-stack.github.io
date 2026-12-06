@@ -41,10 +41,10 @@
 
   /* Hero */
   .hero{text-align:center;padding-top:30px}
-  .hero-logo{width:130px;height:130px;margin:0 auto;border-radius:var(--radius);background:var(--card);display:grid;place-items:center;
-    box-shadow:0 10px 30px rgba(248,106,26,.10)}
-  .hero-logo img{width:128px;height:auto}
+  .hero-logo{margin:0 auto;display:grid;place-items:center;background:none}
+  .hero-logo img{width:134px;height:auto;display:block}
   .hero h1{font-family:var(--display);font-size:36px;font-weight:600;letter-spacing:-.02em;line-height:1;margin:18px 0 16px}
+  .hero h1 .h1-pre{display:block;font-size:.9em;margin-bottom:2px}
   .socials{display:flex;gap:16px;justify-content:center;margin-bottom:24px}
   .soc{width:56px;height:56px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;color:var(--ink);text-decoration:none}
   .soc svg{width:26px;height:26px}
@@ -427,7 +427,7 @@ function viewHero(){
   var maps = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(SITE.address);
   return '<section class="hero">' +
     '<div class="hero-logo"><img src="' + SITE.logo + '" alt="Logo ' + esc(SITE.name) + '"></div>' +
-    '<h1>' + esc(SITE.name) + '</h1>' +
+    '<h1><span class="h1-pre">Barbearia</span>Bendita Navalha</h1>' +
     '<div class="socials">' +
       '<a class="soc" ' + (ig ? 'href="' + esc(ig) + '" target="_blank" rel="noopener"' : 'hidden') + ' aria-label="Instagram">' + I.insta + '</a>' +
       '<a class="soc" ' + (wa ? 'href="https://wa.me/' + digits(wa) + '" target="_blank" rel="noopener"' : 'hidden') + ' aria-label="WhatsApp">' + I.wa + '</a>' +
