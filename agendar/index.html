@@ -27,11 +27,11 @@
   body{min-height:100vh}
   button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
   input{font:inherit}
-  .wrap{max-width:540px;margin:0 auto;padding:0 20px 44px}
+  .wrap{max-width:540px;margin:0 auto;padding:0 23px 44px}
 
   /* Header */
   .top{background:var(--ink);border-bottom:3px solid var(--orange)}
-  .top-in{max-width:540px;margin:0 auto;display:flex;align-items:center;gap:14px;padding:15px 20px}
+  .top-in{max-width:540px;margin:0 auto;display:flex;align-items:center;gap:14px;padding:15px 23px}
   .top-logo{width:58px;height:58px;border-radius:50%;flex:none;display:grid;place-items:center;
     padding:2px}
   .top-logo img{width:100%;height:100%;object-fit:contain}
@@ -102,7 +102,7 @@
   .pros-list{display:grid;gap:14px}
 
   /* Dates */
-  .days{display:flex;gap:10px;overflow-x:auto;padding:4px 4px 10px;margin:0 -20px;padding-left:20px;padding-right:20px;scroll-snap-type:x mandatory;scrollbar-width:none}
+  .days{display:flex;gap:10px;overflow-x:auto;padding:4px 4px 10px;margin:0 -23px;padding-left:23px;padding-right:23px;scroll-snap-type:x mandatory;scrollbar-width:none}
   .days::-webkit-scrollbar{display:none}
   .day{flex:none;width:84px;padding:16px 0 14px;background:var(--card);border:1.5px solid var(--line);border-radius:var(--radius);text-align:center;scroll-snap-align:start}
   .day small{display:block;font-size:13px;font-weight:600;color:var(--muted);letter-spacing:.3px}
@@ -141,8 +141,8 @@
   .svc.on .minus{background:#fff}
   .qty{display:flex;align-items:center;gap:14px}
   .qty b{font-size:19px;min-width:12px;text-align:center}
-  .sticky{position:fixed;left:0;right:0;bottom:0;padding:0 20px calc(18px + env(safe-area-inset-bottom));pointer-events:none;z-index:20}
-  .sticky-in{max-width:500px;margin:0 auto;pointer-events:auto;background:var(--ink);color:var(--bg);border-radius:0;border-top:3px solid var(--orange);
+  .sticky{position:fixed;left:0;right:0;bottom:0;padding:0 23px calc(18px + env(safe-area-inset-bottom));pointer-events:none;z-index:20}
+  .sticky-in{max-width:494px;margin:0 auto;pointer-events:auto;background:var(--ink);color:var(--bg);border-radius:0;border-top:3px solid var(--orange);
     padding:14px 14px 14px 22px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 14px 30px rgba(36,33,29,.3);animation:up .25s ease}
   .sticky small{font-size:13px;font-weight:600;color:var(--gold);letter-spacing:.02em}
   .sticky b{display:block;font-size:24px;font-weight:700;color:#fff;letter-spacing:-.01em}
@@ -207,7 +207,7 @@
   /* Sheet (Consultar) */
   .ov{position:fixed;inset:0;background:rgba(15,26,46,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center;animation:fd .2s}
   @keyframes fd{from{opacity:0}}
-  .sheet{background:var(--bg);width:100%;max-width:540px;border-radius:var(--radius) var(--radius) 0 0;border-top:3px solid var(--orange);padding:24px 20px calc(26px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto;animation:up .25s}
+  .sheet{background:var(--bg);width:100%;max-width:540px;border-radius:var(--radius) var(--radius) 0 0;border-top:3px solid var(--orange);padding:24px 23px calc(26px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto;animation:up .25s}
   .sheet-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
   .sheet-h h3{font-family:var(--display);font-size:32px;margin:0;font-weight:600;letter-spacing:-.03em}
   .x{width:40px;height:40px;border-radius:0;background:var(--card);border:1px solid var(--line);display:grid;place-items:center}
@@ -595,7 +595,7 @@ function afterRender(){
   var ph = document.getElementById('fPhone');
   if (ph) ph.addEventListener('input', function(){ ph.value = maskPhone(ph.value); });
   var days = document.getElementById('days');
-  if (days) { var sel = days.querySelector('.sel'); if (sel) days.scrollLeft = sel.offsetLeft - 20; }
+  if (days) { var sel = days.querySelector('.sel'); if (sel) days.scrollLeft = sel.offsetLeft - 23; }
 }
 
 /* =========================================================
