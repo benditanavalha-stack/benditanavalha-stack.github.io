@@ -2260,34 +2260,43 @@ async function importarClientes(input) {
     const email = mapa.email ? String(row[mapa.email] || '').trim() : '';
     const obs = mapa.observacoes ? String(row[mapa.observacoes] || '').trim() : '';
 
-    // Verifica se já existe pelo telefone ou nome
-    const jaExiste = clientesDB.find(c =>
-      (tel && c.telefone === tel) || c.nome?.toLowerCase() === nome.toLowerCase()
-    );
-    if (jaExiste) { skip++; continue; }
+    // Verifica se já existe pelo nome
+    const jaExiste = clientesDB.find(c => c.nome?.toLowerCase() === nome.toLowerCase());
 
-    if (true) {
-      const payload = { nome };
-      if (tel) payload.telefone = tel;
-      if (email) payload.email = email;
-      if (obs) payload.observacoes = obs;
-
-      const { error } = await sb.from('clientes').insert(payload);
-      if (error) {
-        if (err === 0) {
-          // Para na primeira linha e mostra o erro real
-          showToast('❌ ' + (error.message || error.code || JSON.stringify(error)), 10000);
-          console.error('Import payload:', payload);
-          console.error('Import error full:', JSON.stringify(error));
-          err++;
-          break; // Para o loop para mostrar o erro
-        }
-        err++;
-      } else ok++;
-    } else {
-      clientesDB.push({id: Date.now()+ok, nome, telefone:tel, email, observacoes:obs});
-      ok++;
+    if (jaExiste) {
+      // Atualiza com telefone/email se o registro existente não tem
+      const semTel = !jaExiste.telefone && tel;
+      const semEmail = !jaExiste.email && email;
+      if (semTel || semEmail) {
+        const upd = {};
+        if (semTel) upd.telefone = tel;
+        if (semEmail) upd.email = email;
+        if (obs && !jaExiste.observacoes) upd.observacoes = obs;
+        const u = new URL(`${SB_URL}/rest/v1/clientes`);
+        u.searchParams.set('nome', 'eq.' + nome);
+        await fetch(u.toString(), {
+          method: 'PATCH',
+          headers: _sbHeadersPost(),
+          body: JSON.stringify(upd)
+        });
+        ok++;
+      } else { skip++; }
+      continue;
     }
+
+    // Novo cliente
+    const payload = { nome };
+    if (tel) payload.telefone = tel;
+    if (email) payload.email = email;
+    if (obs) payload.observacoes = obs;
+    const { error } = await sb.from('clientes').insert(payload);
+    if (error) {
+      if (err === 0) {
+        showToast('❌ ' + (error.message || error.code || JSON.stringify(error)), 10000);
+        err++; break;
+      }
+      err++;
+    } else ok++;
   }
 
   await loadClientes();
