@@ -3,7 +3,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@400;500;600&display=swap">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.3/dist/umd/supabase.min.js"></script>
+<!-- supabase-js substituído por cliente REST direto -->
 
 <style>
 /* ── Design tokens ── */
@@ -1922,8 +1922,52 @@ function updateThemeIcon(theme) {
 // ══════════════════════════════════════════════
 const SB_URL = 'https://zwnjtuoskkifnvvbcyuc.supabase.co';
 const SB_KEY = 'sb_publishable_uK069n21UjMPjivSVuR5wQ_N1_vSg9d';
-let sb;
-try { sb = window.supabase.createClient(SB_URL, SB_KEY); } catch(e) { console.warn('Supabase não carregado:', e); }
+
+// ── Mini cliente REST Supabase (compatível com qualquer tipo de chave) ──
+function _sbHeaders(extra={}) {
+  return { 'apikey': SB_KEY, 'Authorization': 'Bearer '+SB_KEY, 'Content-Type': 'application/json', ...extra };
+}
+function _buildUrl(table, params) {
+  const u = new URL(`${SB_URL}/rest/v1/${table}`);
+  Object.entries(params).forEach(([k,v]) => v != null && u.searchParams.set(k, v));
+  return u.toString();
+}
+class _SBQ {
+  constructor(t) { this.t=t; this._s='*'; this._f=[]; this._ord=null; this._lim=null; this._sg=false; this._ins=null; this._met='GET'; }
+  select(c='*'){this._s=c;return this;}
+  eq(c,v){this._f.push([c,'eq.'+v]);return this;}
+  ilike(c,v){this._f.push([c,'ilike.'+v]);return this;}
+  gte(c,v){this._f.push([c,'gte.'+v]);return this;}
+  lte(c,v){this._f.push([c,'lte.'+v]);return this;}
+  order(c,o={}){this._ord=c+(o.ascending===false?'.desc':'');return this;}
+  limit(n){this._lim=n;return this;}
+  single(){this._sg=true;return this;}
+  insert(d){this._ins=d;this._met='POST';return this;}
+  async _run(){
+    const h=_sbHeaders(this._sg?{'Accept':'application/vnd.pgrst.object+json'}:{});
+    if(this._met==='POST') h['Prefer']='return=representation';
+    const params={select:this._s};
+    if(this._ord)params.order=this._ord;
+    if(this._lim)params.limit=this._lim;
+    this._f.forEach(([k,v])=>params[k]=v);
+    const url=_buildUrl(this.t,params);
+    const opts={method:this._met,headers:h};
+    if(this._ins) opts.body=JSON.stringify(Array.isArray(this._ins)?this._ins:[this._ins]);
+    try {
+      const r=await fetch(url,opts);
+      if(!r.ok){const e=await r.json().catch(()=>({message:r.statusText,code:r.status}));return{data:null,error:e};}
+      const data=await r.json();
+      return{data,error:null};
+    } catch(e){return{data:null,error:{message:e.message,code:'FETCH_ERROR'}};}
+  }
+  then(res,rej){return this._run().then(res,rej);}
+}
+class _SBFrom {
+  constructor(t){this.t=t;}
+  select(c){return new _SBQ(this.t).select(c);}
+  insert(d){const q=new _SBQ(this.t);q._met='POST';q._ins=d;return q;}
+}
+const sb = { from: t => new _SBFrom(t) };
 
 // ── PIN Auth ──
 function checkPin() {
@@ -2089,8 +2133,8 @@ async function saveAgendamento() {
   const { data: existing } = await sb.from('clientes').select('id').ilike('nome', clienteNome).limit(1);
   if (existing?.length) { clienteId = existing[0].id; }
   else {
-    const { data: novo } = await sb.from('clientes').insert([{nome: clienteNome}]).select('id').single();
-    if (novo) { clienteId = novo.id; clientesDB.push({id: novo.id, nome: clienteNome}); }
+    const { data: novo } = await sb.from('clientes').insert([{nome: clienteNome}]).select('id');
+    if (novo?.[0]) { clienteId = novo[0].id; clientesDB.push({id: novo[0].id, nome: clienteNome}); }
   }
   const servico = servicosDB.find(s => s.id === servicoId);
   const dataHora = new Date(`${data}T${hora}:00`).toISOString();
@@ -2220,7 +2264,7 @@ async function importarClientes(input) {
     );
     if (jaExiste) { skip++; continue; }
 
-    if (sb) {
+    if (true) {
       const payload = { nome };
       if (tel) payload.telefone = tel;
       if (email) payload.email = email;
