@@ -129,7 +129,7 @@ body{
   border-bottom:1px solid var(--sidebar-border);
   flex-shrink:0;
 }
-.logo-img{width:36px;height:36px;object-fit:contain;flex-shrink:0}
+.logo-img{width:50px;height:50px;object-fit:contain;flex-shrink:0}
 .logo-text{
   font-family:var(--font-display);
   font-weight:700;font-size:14px;
@@ -662,7 +662,7 @@ textarea.form-input{resize:vertical}
   background:var(--bg);
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;
 ">
-  <img src="logo.svg" alt="Bendita Navalha" style="width:80px;height:80px;object-fit:contain" onerror="this.style.display='none'">
+  <img src="logo.svg" alt="Bendita Navalha" style="width:369px;height:369px;object-fit:contain" onerror="this.style.display='none'">
   <div style="text-align:center">
     <div style="font-family:var(--font-display);font-size:22px;font-weight:700;color:var(--text)">Sistema Bendita Navalha</div>
     <div style="font-size:13px;color:var(--text-2);margin-top:4px">Digite seu PIN para entrar</div>
@@ -689,7 +689,7 @@ textarea.form-input{resize:vertical}
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
       </div>
       <div>
-        <div class="logo-text">Bendita<br>Agenda</div>
+        <div class="logo-text">Sistema<br>Bendita Navalha</div>
       </div>
     </div>
 
@@ -980,6 +980,11 @@ textarea.form-input{resize:vertical}
             <input type="text" placeholder="Buscar por nome ou e-mail…">
           </div>
           <div style="display:flex;gap:8px">
+            <button class="btn btn-ghost" onclick="document.getElementById('import-xls-input').click()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17,8 12,3 7,8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              Importar
+            </button>
+            <input type="file" id="import-xls-input" accept=".xls,.xlsx,.csv" style="display:none" onchange="importarClientes(this)">
             <button class="btn btn-ghost">Exportar</button>
             <button class="btn btn-primary">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
@@ -1060,7 +1065,7 @@ textarea.form-input{resize:vertical}
           </table>
         </div>
         <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 0;font-size:12px;color:var(--text-3)">
-          <span>Mostrando 8 de 1.124 clientes</span>
+          <span id="clientes-count">Carregando clientes...</span>
           <div style="display:flex;gap:6px">
             <button class="btn btn-ghost" style="padding:5px 10px;font-size:11px">← Anterior</button>
             <button class="btn btn-ghost" style="padding:5px 10px;font-size:11px">Próximo →</button>
@@ -2108,7 +2113,8 @@ async function saveAgendamento() {
 // ── Clientes ──
 async function loadClientes() {
   if (!sb) return;
-  const { data } = await sb.from('clientes').select('*').order('nome');
+  const { data, error } = await sb.from('clientes').select('*').order('nome');
+  if (error) { console.error('loadClientes:', error); }
   clientesDB = data || [];
   renderClientesTable(clientesDB);
   // Update datalist
@@ -2120,21 +2126,24 @@ const AVATAR_COLORS = ['#EE6215','#2D6ED4','#28A060','#7040C8','#0891B2','#D4551
 function renderClientesTable(list) {
   const tbody = document.getElementById('clientes-tbody');
   if (!tbody) return;
+  const counter = document.getElementById('clientes-count');
+  if (counter) counter.textContent = list.length + (list.length === 1 ? ' cliente' : ' clientes');
   if (!list.length) {
-    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:40px;color:var(--text-3)">Nenhum cliente cadastrado ainda.<br><small>Crie o primeiro agendamento para cadastrar automaticamente.</small></td></tr>';
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:40px;color:var(--text-3)">Nenhum cliente cadastrado ainda.<br><small>Use o botão Importar para trazer sua base, ou crie o primeiro agendamento.</small></td></tr>';
     return;
   }
   tbody.innerHTML = list.map((c, i) => {
     const initial = (c.nome || '?')[0].toUpperCase();
     const color = AVATAR_COLORS[i % AVATAR_COLORS.length];
+    const tel = c.telefone ? c.telefone.replace(/(\d{2})(\d{4,5})(\d{4})/, '($1) $2-$3') : '—';
     return `<tr>
       <td><div class="client-cell"><div class="cav" style="background:${color}">${initial}</div>
         <div><div class="client-name">${c.nome}</div><div class="client-email">${c.email || ''}</div></div></div></td>
-      <td class="hide-mobile">${c.telefone || '—'}</td>
-      <td>${c.total_visitas || 0}</td>
-      <td>R$${Number(c.total_gasto || 0).toLocaleString('pt-BR')}</td>
-      <td><span class="badge badge-green">Ativo</span></td>
-      <td><button class="btn btn-ghost" style="padding:4px 10px;font-size:12px" onclick="verCliente('${c.id}')">Ver</button></td>
+      <td class="hide-mobile">${tel}</td>
+      <td>${c.total_visitas || '—'}</td>
+      <td>${c.total_gasto ? 'R$'+Number(c.total_gasto).toLocaleString('pt-BR') : '—'}</td>
+      <td><span class="badge bg">Ativo</span></td>
+      <td><button class="btn btn-ghost" style="padding:4px 10px;font-size:12px" onclick="verCliente(${c.id})">Ver</button></td>
     </tr>`;
   }).join('');
 }
@@ -2154,6 +2163,93 @@ function setupClienteSearch() {
     );
     renderClientesTable(filtered);
   });
+}
+
+// ── Importar Clientes (XLS/XLSX/CSV) ──
+async function importarClientes(input) {
+  const file = input.files[0];
+  if (!file) return;
+  input.value = '';
+
+  if (!window.XLSX) {
+    showToast('⏳ Carregando leitor de planilha...');
+    await new Promise((res, rej) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+      s.onload = res; s.onerror = rej;
+      document.head.appendChild(s);
+    });
+  }
+
+  const buf = await file.arrayBuffer();
+  const wb = XLSX.read(buf, {type:'array'});
+  const ws = wb.Sheets[wb.SheetNames[0]];
+  const rows = XLSX.utils.sheet_to_json(ws, {defval:''});
+
+  if (!rows.length) { showToast('⚠️ Planilha vazia ou formato não reconhecido'); return; }
+
+  // Detecta colunas automaticamente (case-insensitive, aceita variações)
+  const colMap = key => {
+    const k = key.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+    if (/nome|name/.test(k)) return 'nome';
+    if (/tel|fone|whats|cel/.test(k)) return 'telefone';
+    if (/email|e-mail/.test(k)) return 'email';
+    if (/obs|nota|note/.test(k)) return 'observacoes';
+    return null;
+  };
+
+  const headers = Object.keys(rows[0]);
+  const mapa = {};
+  headers.forEach(h => { const c = colMap(h); if (c) mapa[c] = h; });
+
+  if (!mapa.nome) { showToast('⚠️ Coluna "Nome" não encontrada na planilha'); return; }
+
+  showToast(`⏳ Importando ${rows.length} clientes...`, 4000);
+
+  let ok = 0, skip = 0, err = 0;
+  for (const row of rows) {
+    const nome = String(row[mapa.nome] || '').trim();
+    if (!nome) { skip++; continue; }
+    const tel = mapa.telefone ? String(row[mapa.telefone] || '').replace(/\D/g,'') : '';
+    const email = mapa.email ? String(row[mapa.email] || '').trim() : '';
+    const obs = mapa.observacoes ? String(row[mapa.observacoes] || '').trim() : '';
+
+    // Verifica se já existe pelo telefone ou nome
+    const jaExiste = clientesDB.find(c =>
+      (tel && c.telefone === tel) || c.nome?.toLowerCase() === nome.toLowerCase()
+    );
+    if (jaExiste) { skip++; continue; }
+
+    if (sb) {
+      const payload = { nome };
+      if (tel) payload.telefone = tel;
+      if (email) payload.email = email;
+      if (obs) payload.observacoes = obs;
+
+      const { error } = await sb.from('clientes').insert(payload);
+      if (error) {
+        if (err === 0) {
+          // Para na primeira linha e mostra o erro real
+          showToast('❌ ' + (error.message || error.code || JSON.stringify(error)), 10000);
+          console.error('Import payload:', payload);
+          console.error('Import error full:', JSON.stringify(error));
+          err++;
+          break; // Para o loop para mostrar o erro
+        }
+        err++;
+      } else ok++;
+    } else {
+      clientesDB.push({id: Date.now()+ok, nome, telefone:tel, email, observacoes:obs});
+      ok++;
+    }
+  }
+
+  await loadClientes();
+  if (err > 0 && ok === 0) {
+    // Já mostrou o erro acima
+  } else {
+    showToast(`✓ Importados: ${ok} · Já existiam: ${skip}${err ? ' · Erros: '+err : ''}`, 4000);
+  }
 }
 
 // ── Configurações: alterar PIN ──
