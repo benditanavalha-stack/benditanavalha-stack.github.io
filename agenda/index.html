@@ -1925,7 +1925,10 @@ const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJ
 
 // ── Mini cliente REST Supabase (compatível com qualquer tipo de chave) ──
 function _sbHeaders(extra={}) {
-  return { 'apikey': SB_KEY, 'Authorization': 'Bearer '+SB_KEY, 'Content-Type': 'application/json', ...extra };
+  return { 'apikey': SB_KEY, 'Authorization': 'Bearer '+SB_KEY, ...extra };
+}
+function _sbHeadersPost(extra={}) {
+  return { 'apikey': SB_KEY, 'Authorization': 'Bearer '+SB_KEY, 'Content-Type': 'application/json', 'Prefer': 'return=representation', ...extra };
 }
 function _buildUrl(table, params) {
   const u = new URL(`${SB_URL}/rest/v1/${table}`);
@@ -1944,8 +1947,7 @@ class _SBQ {
   single(){this._sg=true;return this;}
   insert(d){this._ins=d;this._met='POST';return this;}
   async _run(){
-    const h=_sbHeaders(this._sg?{'Accept':'application/vnd.pgrst.object+json'}:{});
-    if(this._met==='POST') h['Prefer']='return=representation';
+    const h=this._met==='POST' ? _sbHeadersPost() : _sbHeaders(this._sg?{'Accept':'application/vnd.pgrst.object+json'}:{});
     const params={select:this._s};
     if(this._ord)params.order=this._ord;
     if(this._lim)params.limit=this._lim;
