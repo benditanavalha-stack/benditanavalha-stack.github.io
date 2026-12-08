@@ -612,6 +612,10 @@ textarea.form-input{resize:vertical}
 .fab:active{transform:translateX(-50%) scale(0.93)}
 /* ── Day view ── */
 .day-view{padding:0}
+.wg-day-header{cursor:pointer;transition:background .12s}
+.wg-day-header:hover{background:rgba(238,98,21,.16)}
+.wg-day-header:hover .wg-dname,.wg-day-header:hover .wg-dnum{color:var(--orange)}
+#dia-tip{position:fixed;z-index:9500;pointer-events:none;background:#1A1614;color:#fff;font-size:12px;font-weight:600;padding:6px 10px;border-radius:8px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.25);display:none}
 .mv-grid{display:grid;grid-template-columns:repeat(6,1fr);background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden}
 .mv-head{padding:8px;text-align:center;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text-3);background:var(--surface-2);border-bottom:1px solid var(--border)}
 .mv-cell{min-height:110px;padding:6px;border-left:1px solid var(--border-2);border-bottom:1px solid var(--border-2);cursor:pointer;overflow:hidden}
@@ -2166,6 +2170,10 @@ function renderWeekGrid(appts, seg) {
   const dnames = ['Seg','Ter','Qua','Qui','Sex','Sáb'];
   headers.forEach((h, i) => {
     const d = new Date(seg); d.setDate(seg.getDate() + i);
+    const doDia = appts.filter(a => new Date(a.data_hora).toDateString() === d.toDateString());
+    const tot = doDia.reduce((t, a) => t + Number(a.valor || 0), 0);
+    h.dataset.tip = dnames[i] + ' ' + d.getDate() + '/' + (d.getMonth() + 1) + ' · ' + doDia.length + ' atendimento' + (doDia.length === 1 ? '' : 's') + ' · R$ ' + tot.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
+    h.dataset.dia = d.getFullYear() + ',' + d.getMonth() + ',' + d.getDate();
     const dnum = h.querySelector('.wg-dnum'); if (dnum) dnum.textContent = d.getDate();
     const dname = h.querySelector('.wg-dname'); if (dname) dname.textContent = dnames[i];
     h.classList.toggle('today', d.toDateString() === new Date().toDateString());
@@ -2466,6 +2474,25 @@ async function desfazerBaixa(id) {
 function avisoServidor(msg) {
   return /desconhecida/i.test(msg) ? 'O servidor ainda não tem a função de pagamento. Atualize o código no Apps Script e publique uma nova versão da implantação "Agenda".' : msg;
 }
+
+// Total do dia ao passar o mouse no topo da coluna
+(function(){
+  const tip = document.createElement('div'); tip.id = 'dia-tip'; document.body.appendChild(tip);
+  const grid = document.getElementById('week-grid'); if (!grid) return;
+  grid.addEventListener('mousemove', e => {
+    const h = e.target.closest('.wg-day-header');
+    if (!h || !h.dataset.tip) { tip.style.display = 'none'; return; }
+    tip.textContent = h.dataset.tip;
+    tip.style.display = 'block';
+    const x = Math.min(e.clientX + 14, window.innerWidth - tip.offsetWidth - 8);
+    tip.style.left = x + 'px'; tip.style.top = (e.clientY + 16) + 'px';
+  });
+  grid.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
+  grid.addEventListener('click', e => {
+    const h = e.target.closest('.wg-day-header');
+    if (h && h.dataset.dia) { tip.style.display = 'none'; const [y, m, d] = h.dataset.dia.split(',').map(Number); abrirDia(y, m, d); }
+  });
+})();
 
 iniciarLogin();
 </script>
