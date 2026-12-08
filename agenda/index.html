@@ -847,6 +847,7 @@ textarea.form-input{resize:vertical}
           </div>
         </div>
 
+        <div id="lembretes-box" style="display:none;margin-bottom:16px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden"></div>
         <div class="agenda-toolbar">
           <div class="week-nav">
             <button class="icon-btn">
@@ -1577,12 +1578,11 @@ textarea.form-input{resize:vertical}
 
       <!-- ══ COMING SOON: Msgs ══ -->
       <div class="page" id="page-msgs">
-        <div class="coming-soon">
-          <div class="cs-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg></div>
-          <div class="cs-title">Msgs Pré-definidas</div>
-          <div class="cs-sub">Crie modelos de mensagens para confirmação, lembrete e pós-atendimento. Envie pelo WhatsApp com um clique.</div>
-          <span class="cs-tag">Em desenvolvimento</span>
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px">
+          <div style="font-size:13px;color:var(--text-2);max-width:620px">Modelos usados nos botões de WhatsApp. Campos automáticos: <b>{nome}</b>, <b>{hora}</b>, <b>{data}</b>, <b>{servico}</b>, <b>{profissional}</b>, <b>{link}</b>. A mensagem de boas-vindas pode ser colada no WhatsApp Business do celular (Ferramentas comerciais › Mensagem de saudação).</div>
+          <div style="display:flex;gap:8px"><button class="btn btn-ghost" onclick="restaurarMsgs()">Restaurar padrão</button><button class="btn btn-primary" onclick="salvarMsgs()">Salvar modelos</button></div>
         </div>
+        <div id="msgs-lista" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px"></div>
       </div>
 
       <!-- ══ COMING SOON: Serviços ══ -->
@@ -1659,6 +1659,10 @@ textarea.form-input{resize:vertical}
         <label class="form-label">Cliente</label>
         <input id="modal-cliente" class="form-input" type="text" placeholder="Nome do cliente..." list="cl-list">
         <datalist id="cl-list"></datalist>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Telefone / WhatsApp</label>
+        <input id="modal-telefone" class="form-input" type="tel" placeholder="(11) 99999-9999" maxlength="20">
       </div>
       <div class="form-row">
         <div class="form-group">
@@ -1789,6 +1793,7 @@ function nav(key, el) {
     document.getElementById('page-' + cfg.page).classList.add('active');
     if (cfg.page === 'cobrancas' && typeof carregarCobrancas === 'function' && SESSAO) carregarCobrancas();
     if (cfg.page === 'profissionais' && typeof carregarProfissionais === 'function' && SESSAO) carregarProfissionais();
+    if (cfg.page === 'msgs' && typeof renderMsgs === 'function') renderMsgs();
   } else {
     document.getElementById('topbar-title').textContent = key;
     document.getElementById('page-placeholder').classList.add('active');
@@ -2039,6 +2044,7 @@ async function initApp() {
     await carregarDados();
     await loadAgendamentosSemana();
     showToast('✓ Agenda carregada', 2000);
+    carregarMsgs().then(carregarLembretes);
   } catch(e) { showToast('❌ ' + e.message, 8000); }
   setupClienteSearch();
 }
@@ -2267,15 +2273,19 @@ async function saveAgendamento() {
   _salvando = true;
   showToast('⏳ Salvando…', 3000);
   try {
-    await api('salvarAgendamento', {
-      cliente_nome: clienteNome, servico_id: servicoId, profissional_id: profId || '',
+    var telModal = (document.getElementById('modal-telefone')?.value || '').trim();
+    var novoAg = await api('salvarAgendamento', {
+      cliente_nome: clienteNome, servico_id: servicoId, profissional_id: profId || '', telefone: telModal,
       data_hora: new Date(`${data}T${hora}:00`).toISOString(), observacoes: obs
     });
   } catch(e) { showToast('❌ ' + e.message, 6000); _salvando = false; return; }
   _salvando = false;
   closeModal();
   showToast('✓ Agendamento confirmado!');
+  const telConf = telModal || (clientesDB.find(c => (c.nome || '').toLowerCase() === clienteNome.toLowerCase()) || {}).telefone;
+  if (telConf) ofertarConfirmacao(telConf, montarMsg('confirmacao', Object.assign({}, novoAg, { cliente_nome: clienteNome })), clienteNome);
   document.getElementById('modal-cliente').value = '';
+  if (document.getElementById('modal-telefone')) document.getElementById('modal-telefone').value = '';
   document.getElementById('modal-obs').value = '';
   await loadAgendamentosSemana();
   await loadClientes();
@@ -2580,6 +2590,153 @@ async function salvarProf() {
 function avisoServidorProf(msg) {
   return /desconhecida/i.test(msg) ? 'O servidor ainda não tem a função de profissionais. Atualize o código no Apps Script e publique uma nova versão da implantação "Agenda".' : msg;
 }
+
+// ── WhatsApp: modelos e lembretes ──
+const LINK_AGENDAMENTO = 'https://online.maapp.com.br/benditanavalha';
+const MSG_PADRAO = {
+  lembrete:    { titulo: 'Lembrete do dia (enviado de manhã)', texto: 'Bom dia, {nome}! 💈\nPassando para lembrar do seu horário *hoje às {hora}* na Bendita Navalha ({servico}).\nSe precisar remarcar, é só responder esta mensagem. Até mais!' },
+  confirmacao: { titulo: 'Confirmação de agendamento', texto: 'Olá, {nome}! ✅\nSeu horário está confirmado: *{data} às {hora}* — {servico}.\nBarbearia Bendita Navalha 💈' },
+  pos:         { titulo: 'Pós-atendimento', texto: 'Obrigado pela visita, {nome}! 🙌\nEsperamos que tenha gostado. Quando quiser voltar, é só agendar: {link}' },
+  boasvindas:  { titulo: 'Boas-vindas', texto: 'Olá! Seja bem-vindo(a) à Barbearia Bendita Navalha 💈\nComo podemos ajudar?\nPara agendar seu horário: {link}' },
+  info:        { titulo: 'Informações da barbearia', texto: 'Barbearia Bendita Navalha — Santo André 💈\n📍 [endereço]\n🕘 Terça a sexta, 9h às 20h · Sábado, 9h às 18h\n📸 Instagram: @benditanavalha\n📅 Agendamento: {link}' },
+  agendar:     { titulo: 'Como agendar', texto: 'Para agendar é bem simples:\n1️⃣ Acesse {link}\n2️⃣ Escolha o serviço, o dia e o horário\n3️⃣ Confirme seu nome e telefone\nOu, se preferir, responda aqui com o dia e o horário que deseja 😉' },
+};
+let MSGS = JSON.parse(JSON.stringify(MSG_PADRAO));
+
+async function carregarMsgs() {
+  try {
+    const m = await api('mensagens');
+    Object.keys(m || {}).forEach(k => { if (MSGS[k] && m[k] && m[k].texto) MSGS[k].texto = m[k].texto; });
+  } catch(e) { /* servidor antigo: usa os modelos padrão */ }
+}
+function montarMsg(chave, a) {
+  const d = a && a.data_hora ? new Date(a.data_hora) : null;
+  const primeiro = String((a && a.cliente_nome) || '').trim().split(/\s+/)[0] || '';
+  const nome = primeiro ? primeiro.charAt(0).toUpperCase() + primeiro.slice(1) : '';
+  return (MSGS[chave] ? MSGS[chave].texto : '')
+    .replace(/\{nome\}/g, nome)
+    .replace(/\{hora\}/g, d ? hhmm(d) : '')
+    .replace(/\{data\}/g, d ? d.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' }) : '')
+    .replace(/\{servico\}/g, (a && a.servico_nome) || '')
+    .replace(/\{profissional\}/g, (a && a.profissional_nome) || 'Evandro')
+    .replace(/\{link\}/g, LINK_AGENDAMENTO);
+}
+function foneWhats(tel) {
+  let n = String(tel || '').replace(/\D/g, '');
+  if (n.length === 10 || n.length === 11) n = '55' + n;
+  return n.length >= 12 ? n : '';
+}
+function abrirWhatsApp(tel, texto) {
+  const n = foneWhats(tel);
+  if (!n) { showToast('⚠️ Telefone inválido'); return false; }
+  const celular = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+  const url = celular ? `https://wa.me/${n}?text=${encodeURIComponent(texto)}`
+                      : `https://web.whatsapp.com/send?phone=${n}&text=${encodeURIComponent(texto)}`;
+  window.open(url, 'whatsapp');
+  return true;
+}
+
+// Painel "Lembretes de hoje"
+let lembretesHoje = [], lembretesAberto = true;
+async function carregarLembretes() {
+  const ini = new Date(); ini.setHours(0,0,0,0);
+  const fim = new Date(ini); fim.setHours(23,59,59,999);
+  try { lembretesHoje = (await api('agendamentos', { de: ini.toISOString(), ate: fim.toISOString() })).filter(a => a.status !== 'faltou'); }
+  catch(e) { lembretesHoje = []; }
+  renderLembretes();
+}
+function renderLembretes() {
+  const box = document.getElementById('lembretes-box'); if (!box) return;
+  if (!lembretesHoje.length) { box.style.display = 'none'; return; }
+  box.style.display = '';
+  const enviados = lembretesHoje.filter(a => a.lembrete_em).length, total = lembretesHoje.length;
+  const tudo = enviados === total;
+  const cab = `<div onclick="lembretesAberto=!lembretesAberto;renderLembretes()" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:${tudo ? 'rgba(40,160,96,.10)' : 'rgba(238,98,21,.10)'}">
+    <div style="font-weight:700;font-size:14px">💬 Lembretes de hoje <span style="font-weight:600;color:var(--text-2)">· ${enviados} de ${total} enviados</span></div>
+    <div style="font-size:12px;color:var(--text-2)">${tudo ? '✓ tudo enviado' : ''} ${lembretesAberto ? '▲' : '▼'}</div></div>`;
+  if (!lembretesAberto) { box.innerHTML = cab; return; }
+  const linhas = lembretesHoje.map(a => {
+    const d = new Date(a.data_hora);
+    const tel = a.cliente_telefone;
+    const telFmt = tel ? tel.replace(/^(\d{2})(\d{4,5})(\d{4})$/, '($1) $2-$3') : '';
+    let acao;
+    if (a.lembrete_em) acao = `<span style="color:var(--green);font-weight:700;font-size:12px">✓ Enviado ${hhmm(new Date(a.lembrete_em))}</span> <button class="btn btn-ghost" style="padding:2px 8px;font-size:11px" onclick="enviarLembrete('${esc(a.id)}')">Reenviar</button>`;
+    else if (tel) acao = `<button class="btn btn-primary" style="padding:4px 12px;font-size:12px" onclick="enviarLembrete('${esc(a.id)}')">Enviar lembrete</button>`;
+    else acao = `<input id="tel-${esc(a.id)}" class="form-input" type="tel" placeholder="DDD + número" style="width:150px;padding:5px 8px;font-size:12px"> <button class="btn btn-ghost" style="padding:4px 10px;font-size:12px" onclick="salvarTelLembrete('${esc(a.id)}')">Salvar e enviar</button>`;
+    return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 16px;border-top:1px solid var(--border-2);flex-wrap:wrap">
+      <div style="font-size:13px"><b>${hhmm(d)}</b> · ${esc(a.cliente_nome)} <span style="color:var(--text-2)">· ${esc(a.servico_nome)}${telFmt ? ' · ' + esc(telFmt) : ''}</span></div>
+      <div style="display:flex;align-items:center;gap:6px">${acao}</div></div>`;
+  }).join('');
+  box.innerHTML = cab + linhas;
+}
+async function enviarLembrete(id) {
+  const a = lembretesHoje.find(x => String(x.id) === String(id)); if (!a) return;
+  if (!abrirWhatsApp(a.cliente_telefone, montarMsg('lembrete', a))) return;
+  a.lembrete_em = new Date().toISOString(); renderLembretes();
+  try { await api('lembrete', { id: a.id }); }
+  catch(e) { showToast('❌ ' + avisoServidorMsg(e.message), 8000); }
+}
+async function salvarTelLembrete(id) {
+  const a = lembretesHoje.find(x => String(x.id) === String(id)); if (!a) return;
+  const tel = (document.getElementById('tel-' + id)?.value || '').replace(/\D/g, '');
+  if (tel.length < 10) { showToast('⚠️ Informe DDD + número'); return; }
+  // abre o WhatsApp primeiro (o navegador só permite abrir janela logo após o clique)
+  lembretesHoje.filter(x => x.cliente_id === a.cliente_id).forEach(x => x.cliente_telefone = tel);
+  const c = clientesDB.find(x => x.id === a.cliente_id); if (c) c.telefone = tel;
+  enviarLembrete(id);
+  try { await api('telefoneCliente', { cliente_id: a.cliente_id, telefone: tel }); }
+  catch(e) { showToast('❌ ' + avisoServidorMsg(e.message), 8000); }
+}
+function avisoServidorMsg(msg) {
+  return /desconhecida/i.test(msg) ? 'O servidor ainda não tem esta função. Atualize o código no Apps Script (versão 5) e publique uma nova versão da implantação "Agenda".' : msg;
+}
+
+
+function ofertarConfirmacao(tel, texto, nome) {
+  let el = document.getElementById('conf-whats');
+  if (!el) { el = document.createElement('div'); el.id = 'conf-whats'; document.body.appendChild(el); }
+  el.style.cssText = 'position:fixed;right:20px;bottom:20px;z-index:9600;background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.25);padding:14px 16px;display:flex;gap:10px;align-items:center;max-width:92vw';
+  el.innerHTML = `<div style="font-size:13px">Enviar confirmação para <b>${esc(nome)}</b>?</div>
+    <button class="btn btn-primary" style="padding:5px 12px;font-size:12px" id="conf-whats-ok">📲 WhatsApp</button>
+    <button class="btn btn-ghost" style="padding:5px 10px;font-size:12px" onclick="this.parentNode.remove()">Agora não</button>`;
+  document.getElementById('conf-whats-ok').onclick = () => { abrirWhatsApp(tel, texto); el.remove(); };
+  setTimeout(() => { if (el.parentNode) el.remove(); }, 20000);
+}
+
+// Tela de modelos
+function renderMsgs() {
+  const box = document.getElementById('msgs-lista'); if (!box) return;
+  const exemplo = { cliente_nome: 'Carlos Silva', data_hora: new Date(new Date().setHours(15,0,0,0)).toISOString(), servico_nome: 'Cabelo', profissional_nome: 'Evandro' };
+  box.innerHTML = Object.keys(MSGS).map(k => `
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:14px">
+      <div style="font-weight:700;font-size:14px;margin-bottom:8px">${esc(MSGS[k].titulo)}</div>
+      <textarea id="msg-${k}" class="form-input" rows="6" style="width:100%;resize:vertical;font-size:13px;line-height:1.45" oninput="MSGS['${k}'].texto=this.value;document.getElementById('prev-${k}').textContent=montarMsg('${k}',window._exMsg)">${esc(MSGS[k].texto)}</textarea>
+      <div style="font-size:11px;color:var(--text-3);margin:8px 0 4px">Prévia</div>
+      <div id="prev-${k}" style="white-space:pre-wrap;font-size:12.5px;background:#DCF8C6;color:#111;border-radius:8px;padding:8px 10px"></div>
+      <button class="btn btn-ghost" style="margin-top:8px;padding:4px 10px;font-size:12px" onclick="copiarMsg('${k}')">Copiar texto</button>
+    </div>`).join('');
+  window._exMsg = exemplo;
+  Object.keys(MSGS).forEach(k => { document.getElementById('prev-' + k).textContent = montarMsg(k, exemplo); });
+}
+async function salvarMsgs() {
+  const m = {}; Object.keys(MSGS).forEach(k => m[k] = { titulo: MSGS[k].titulo, texto: MSGS[k].texto });
+  try { await api('salvarMensagens', { mensagens: m }); showToast('✓ Modelos salvos'); }
+  catch(e) { showToast('❌ ' + avisoServidorMsg(e.message), 8000); }
+}
+function restaurarMsgs() {
+  if (!confirm('Voltar todos os modelos para o texto padrão? (só vale depois de clicar em Salvar modelos)')) return;
+  MSGS = JSON.parse(JSON.stringify(MSG_PADRAO)); renderMsgs();
+}
+function copiarMsg(k) {
+  const t = montarMsg(k, {});
+  (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => showToast('✓ Texto copiado'), () => showToast('Selecione e copie o texto da prévia'));
+}
+// preenche o telefone quando escolhe um cliente já cadastrado
+document.getElementById('modal-cliente')?.addEventListener('change', function() {
+  const c = clientesDB.find(x => (x.nome || '').toLowerCase() === this.value.trim().toLowerCase());
+  const t = document.getElementById('modal-telefone');
+  if (c && c.telefone && t && !t.value) t.value = c.telefone;
+});
 
 iniciarLogin();
 </script>
