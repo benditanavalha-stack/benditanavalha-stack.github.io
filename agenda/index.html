@@ -1553,7 +1553,7 @@ textarea.form-input{resize:vertical}
           </div>
           <div class="settings-section">
             <div class="settings-head">Configurações</div>
-            <div class="settings-row"><span class="settings-row-label">Expediente</span><span class="settings-row-val">Seg–Sáb, 08:00–18:00 <button class="btn btn-ghost" style="padding:2px 8px;font-size:11px">Editar</button></span></div>
+            <div class="settings-row"><span class="settings-row-label">Expediente</span><span class="settings-row-val">09:00–20:00 <button class="btn btn-ghost" style="padding:2px 8px;font-size:11px">Editar</button></span></div>
             <div class="settings-row"><span class="settings-row-label">Taxas de Cartão de Crédito</span><span class="settings-row-val"><button class="btn btn-ghost" style="padding:2px 8px;font-size:11px">Configurar</button></span></div>
             <div class="settings-row"><span class="settings-row-label">Taxas de Cartão de Débito</span><span class="settings-row-val"><button class="btn btn-ghost" style="padding:2px 8px;font-size:11px">Configurar</button></span></div>
           </div>
@@ -1708,7 +1708,7 @@ textarea.form-input{resize:vertical}
         </div>
         <div class="form-group">
           <label class="form-label">Horário</label>
-          <select id="modal-hora" class="form-input"><option>08:00</option><option>08:30</option><option>09:00</option><option selected>09:30</option><option>10:00</option><option>10:30</option><option>11:00</option><option>11:30</option><option>13:00</option><option>13:30</option><option>14:00</option><option>14:30</option><option>15:00</option><option>15:30</option><option>16:00</option><option>16:30</option><option>17:00</option><option>17:30</option><option>18:00</option><option>18:30</option><option>19:00</option><option>19:30</option></select>
+          <select id="modal-hora" class="form-input"><option selected>09:00</option><option>09:30</option><option>10:00</option><option>10:30</option><option>11:00</option><option>11:30</option><option>13:00</option><option>13:30</option><option>14:00</option><option>14:30</option><option>15:00</option><option>15:30</option><option>16:00</option><option>16:30</option><option>17:00</option><option>17:30</option><option>18:00</option><option>18:30</option><option>19:00</option><option>19:30</option></select>
         </div>
       </div>
       <div class="form-group">
@@ -2074,7 +2074,7 @@ function colorForNome(nome) {
   return APPT_COLORS[Math.abs(h)];
 }
 
-const GRID_HORA_INI = 8, GRID_HORA_FIM = 19;
+const GRID_HORA_INI = 9, GRID_HORA_FIM = 19; // grade das 09:00 às 20:00
 
 async function loadAgendamentosSemana() {
   const seg = new Date(currentWeekStart);
