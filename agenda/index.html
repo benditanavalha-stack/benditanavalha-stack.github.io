@@ -2411,8 +2411,8 @@ async function carregarCobrancas() {
   });
   set('cob-pago', brl(soma(pagos))); set('cob-pago-n', pagos.length + ' atendimentos');
   const det = document.getElementById('cob-formas');
-  if (det) det.innerHTML = formas.concat(porForma['Não informado'].n ? ['Não informado'] : []).map(f =>
-    `<div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:2px 0;${f === 'Não informado' ? 'color:var(--text-3)' : ''}"><span>${f}</span><span><b>${porForma[f].n}</b> · ${brl(porForma[f].v)}</span></div>`).join('');
+  if (det) det.innerHTML = formas.concat(['Não informado']).map(f =>
+    `<div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:2px 0;${f === 'Não informado' ? (porForma[f].n ? 'color:var(--red);font-weight:700' : 'color:var(--text-3)') : ''}"><span>${f}</span><span><b>${porForma[f].n}</b> · ${brl(porForma[f].v)}</span></div>`).join('');
   set('cob-pend', brl(soma(pend))); set('cob-pend-n', pend.length + ' sem baixa');
   set('cob-futuro', brl(soma(fut))); set('cob-futuro-n', fut.length + ' agendados');
   renderCobrancas();
