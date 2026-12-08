@@ -2643,6 +2643,12 @@ async function carregarLembretes() {
   const fim = new Date(ini); fim.setHours(23,59,59,999);
   try { lembretesHoje = (await api('agendamentos', { de: ini.toISOString(), ate: fim.toISOString() })).filter(a => a.status !== 'faltou'); }
   catch(e) { lembretesHoje = []; }
+  // completa o telefone com o cadastro de clientes (por código ou pelo nome)
+  lembretesHoje.forEach(a => {
+    if (a.cliente_telefone) return;
+    const c = clientesDB.find(x => x.id === a.cliente_id) || clientesDB.find(x => (x.nome || '').trim().toLowerCase() === String(a.cliente_nome || '').trim().toLowerCase());
+    if (c && c.telefone) a.cliente_telefone = c.telefone;
+  });
   renderLembretes();
 }
 function renderLembretes() {
