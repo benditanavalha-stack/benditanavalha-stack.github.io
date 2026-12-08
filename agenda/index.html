@@ -1347,32 +1347,19 @@ textarea.form-input{resize:vertical}
 
       <!-- ══ PROFISSIONAIS ══ -->
       <div class="page" id="page-profissionais">
-        <div class="tab-bar">
-          <div class="tab active" onclick="switchTab(this)">Profissionais</div>
-          <div class="tab" onclick="switchTab(this)">Comissões</div>
-        </div>
+        <div style="font-size:13px;color:var(--text-2);margin-bottom:12px" id="prof-mes">Atendimentos e receita do mês atual</div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Profissional</th><th class="hide-sm">Email</th><th class="hide-sm">Atendimentos</th><th class="hide-sm">Receita</th><th>Comissão</th><th>Status</th><th></th></tr></thead>
-            <tbody>
-              <tr>
-                <td><div class="client-cell"><div class="cav" style="background:var(--orange)">E</div><div><div class="client-name">Evandro</div><div class="client-email">Usuário Master</div></div></div></td>
-                <td class="hide-sm" style="font-size:12px;color:var(--text-2)">benditanavalha@gmail.com</td>
-                <td class="hide-sm" style="font-weight:600">36</td>
-                <td class="hide-sm"><span style="font-weight:700;color:var(--green)">R$ 2.160</span></td>
-                <td>—</td>
-                <td><span class="badge bg">Ativo</span></td>
-                <td><button class="btn btn-ghost" style="padding:3px 10px;font-size:11px">Editar</button></td>
-              </tr>
-            </tbody>
+            <thead><tr><th>Profissional</th><th class="hide-sm">Contato</th><th class="hide-sm">Atendimentos</th><th class="hide-sm">Receita</th><th>Comissão</th><th>Status</th><th></th></tr></thead>
+            <tbody id="prof-tbody"><tr><td colspan="7" style="text-align:center;padding:30px;color:var(--text-3)">Carregando…</td></tr></tbody>
           </table>
         </div>
         <div style="margin-top:16px;padding:16px 20px;background:var(--orange-muted);border:1px solid rgba(238,98,21,.2);border-radius:var(--r);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
           <div>
             <div style="font-size:13px;font-weight:600;color:var(--text)">Adicione mais profissionais à sua equipe</div>
-            <div style="font-size:12px;color:var(--text-2);margin-top:2px">Plano Barbearia por Assinatura suporta profissionais ilimitados</div>
+            <div style="font-size:12px;color:var(--text-2);margin-top:2px">Eles passam a aparecer na escolha de profissional do agendamento</div>
           </div>
-          <button class="btn btn-primary" onclick="openModal()">+ Adicionar Profissional</button>
+          <button class="btn btn-primary" onclick="abrirProf()">+ Adicionar Profissional</button>
         </div>
       </div>
 
@@ -1706,6 +1693,27 @@ textarea.form-input{resize:vertical}
 </div>
 
 
+
+<!-- ── Profissional (adicionar / editar) ── -->
+<div id="prof-overlay" style="display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.45);align-items:center;justify-content:center;padding:16px" onclick="if(event.target===this)fecharProf()">
+  <div style="background:var(--surface);border-radius:14px;padding:22px;width:100%;max-width:400px;box-shadow:0 10px 40px rgba(0,0,0,.3)">
+    <div id="prof-titulo" style="font-weight:700;font-size:17px;margin-bottom:16px">Adicionar profissional</div>
+    <div class="form-label" style="margin-bottom:6px">Nome *</div>
+    <input id="prof-nome" class="form-input" maxlength="80" style="margin-bottom:12px">
+    <div class="form-label" style="margin-bottom:6px">E-mail</div>
+    <input id="prof-email" class="form-input" type="email" maxlength="120" style="margin-bottom:12px">
+    <div class="form-label" style="margin-bottom:6px">Telefone / WhatsApp</div>
+    <input id="prof-tel" class="form-input" type="tel" maxlength="20" style="margin-bottom:12px">
+    <div class="form-label" style="margin-bottom:6px">Comissão (%)</div>
+    <input id="prof-com" class="form-input" type="number" min="0" max="100" step="0.5" placeholder="ex.: 40" style="margin-bottom:12px">
+    <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:6px;cursor:pointer"><input id="prof-ativo" type="checkbox" checked> Ativo (aparece na agenda)</label>
+    <div style="font-size:11px;color:var(--text-3);margin-bottom:16px">O e-mail fica só como contato: o acesso à agenda continua liberado apenas para as contas autorizadas no Apps Script.</div>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="fecharProf()">Cancelar</button>
+      <button class="btn btn-primary" id="prof-ok" onclick="salvarProf()">Salvar</button>
+    </div>
+  </div>
+</div>
 <!-- ── Baixa de pagamento ── -->
 <div id="baixa-overlay" style="display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.45);align-items:center;justify-content:center;padding:16px" onclick="if(event.target===this)fecharBaixa()">
   <div style="background:var(--surface);border-radius:14px;padding:22px;width:100%;max-width:380px;box-shadow:0 10px 40px rgba(0,0,0,.3)">
@@ -1780,6 +1788,7 @@ function nav(key, el) {
     } else { btn.style.display = 'none'; }
     document.getElementById('page-' + cfg.page).classList.add('active');
     if (cfg.page === 'cobrancas' && typeof carregarCobrancas === 'function' && SESSAO) carregarCobrancas();
+    if (cfg.page === 'profissionais' && typeof carregarProfissionais === 'function' && SESSAO) carregarProfissionais();
   } else {
     document.getElementById('topbar-title').textContent = key;
     document.getElementById('page-placeholder').classList.add('active');
@@ -2501,6 +2510,76 @@ function avisoServidor(msg) {
     if (h && h.dataset.dia) { tip.style.display = 'none'; const [y, m, d] = h.dataset.dia.split(',').map(Number); abrirDia(y, m, d); }
   });
 })();
+
+// ── Profissionais ──
+let profLista = [], profEditando = null;
+async function carregarProfissionais() {
+  const tb = document.getElementById('prof-tbody');
+  if (tb) tb.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:30px;color:var(--text-3)">Carregando…</td></tr>';
+  const hoje = new Date(), ini = new Date(hoje.getFullYear(), hoje.getMonth(), 1), fim = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 1); fim.setMilliseconds(-1);
+  const m = document.getElementById('prof-mes');
+  if (m) m.textContent = 'Atendimentos e receita de ' + NOMES_MES[ini.getMonth()].toLowerCase() + ' de ' + ini.getFullYear();
+  let ags = [];
+  try {
+    [profLista, ags] = await Promise.all([api('profissionais'), api('agendamentos', { de: ini.toISOString(), ate: fim.toISOString() })]);
+  } catch(e) { showToast('❌ ' + avisoServidorProf(e.message), 8000); profLista = []; }
+  const st = {};
+  ags.filter(a => a.status !== 'faltou').forEach(a => {
+    const p = profLista.find(x => (a.profissional_id && x.id === a.profissional_id) || (!a.profissional_id && x.nome === a.profissional_nome));
+    if (!p) return;
+    const o = st[p.id] || (st[p.id] = { n: 0, v: 0 }); o.n++; o.v += Number(a.valor || 0);
+  });
+  if (!tb) return;
+  if (!profLista.length) { tb.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:30px;color:var(--text-3)">Nenhum profissional cadastrado.</td></tr>'; return; }
+  tb.innerHTML = profLista.map((p, i) => {
+    const o = st[p.id] || { n: 0, v: 0 };
+    const com = p.comissao === '' || p.comissao === null ? '—' : `${p.comissao}%<div style="font-size:11px;color:var(--text-3)">${brl(o.v * p.comissao / 100)}</div>`;
+    const tel = p.telefone ? p.telefone.replace(/^(\d{2})(\d{4,5})(\d{4})$/, '($1) $2-$3') : '';
+    return `<tr>
+      <td><div class="client-cell"><div class="cav" style="background:${AVATAR_COLORS[i % AVATAR_COLORS.length]}">${esc((p.nome || '?')[0].toUpperCase())}</div><div><div class="client-name">${esc(p.nome)}</div></div></div></td>
+      <td class="hide-sm" style="font-size:12px;color:var(--text-2)">${esc(p.email) || '—'}${tel ? '<br>' + esc(tel) : ''}</td>
+      <td class="hide-sm" style="font-weight:600">${o.n}</td>
+      <td class="hide-sm"><span style="font-weight:700;color:var(--green)">${brl(o.v)}</span></td>
+      <td>${com}</td>
+      <td>${p.ativo ? '<span class="badge bg">Ativo</span>' : '<span class="badge" style="background:rgba(100,100,100,.12);color:var(--text-2)">Inativo</span>'}</td>
+      <td><button class="btn btn-ghost" style="padding:3px 10px;font-size:11px" onclick="abrirProf('${esc(p.id)}')">Editar</button></td>
+    </tr>`;
+  }).join('');
+}
+function abrirProf(id) {
+  profEditando = id ? profLista.find(p => p.id === id) : null;
+  const p = profEditando || { nome: '', email: '', telefone: '', comissao: '', ativo: true };
+  document.getElementById('prof-titulo').textContent = profEditando ? 'Editar profissional' : 'Adicionar profissional';
+  document.getElementById('prof-nome').value = p.nome;
+  document.getElementById('prof-email').value = p.email;
+  document.getElementById('prof-tel').value = p.telefone;
+  document.getElementById('prof-com').value = p.comissao === '' || p.comissao === null ? '' : p.comissao;
+  document.getElementById('prof-ativo').checked = !!p.ativo;
+  document.getElementById('prof-overlay').style.display = 'flex';
+  setTimeout(() => document.getElementById('prof-nome').focus(), 50);
+}
+function fecharProf() { document.getElementById('prof-overlay').style.display = 'none'; profEditando = null; }
+async function salvarProf() {
+  const nome = document.getElementById('prof-nome').value.trim();
+  if (!nome) { showToast('⚠️ Informe o nome'); return; }
+  const ok = document.getElementById('prof-ok'); ok.disabled = true;
+  try {
+    await api('salvarProfissional', {
+      id: profEditando ? profEditando.id : '', nome,
+      email: document.getElementById('prof-email').value.trim(),
+      telefone: document.getElementById('prof-tel').value.trim(),
+      comissao: document.getElementById('prof-com').value.trim(),
+      ativo: document.getElementById('prof-ativo').checked
+    });
+    fecharProf(); showToast('✓ Profissional salvo');
+    await carregarProfissionais();
+    await carregarDados(); // atualiza a lista do novo agendamento
+  } catch(e) { showToast('❌ ' + avisoServidorProf(e.message), 8000); }
+  ok.disabled = false;
+}
+function avisoServidorProf(msg) {
+  return /desconhecida/i.test(msg) ? 'O servidor ainda não tem a função de profissionais. Atualize o código no Apps Script e publique uma nova versão da implantação "Agenda".' : msg;
+}
 
 iniciarLogin();
 </script>
