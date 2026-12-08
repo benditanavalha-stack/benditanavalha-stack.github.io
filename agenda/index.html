@@ -615,7 +615,7 @@ textarea.form-input{resize:vertical}
 .wg-day-header{cursor:pointer;transition:background .12s}
 .wg-day-header:hover{background:rgba(238,98,21,.16)}
 .wg-day-header:hover .wg-dname,.wg-day-header:hover .wg-dnum{color:var(--orange)}
-#dia-tip{position:fixed;z-index:9500;pointer-events:none;background:#1A1614;color:#fff;font-size:12px;font-weight:600;padding:6px 10px;border-radius:8px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.25);display:none}
+#dia-tip{position:fixed;z-index:9500;pointer-events:none;background:#1A1614;color:#fff;font-size:36px;font-weight:700;padding:18px 30px;border-radius:20px;white-space:nowrap;box-shadow:0 8px 28px rgba(0,0,0,.3);display:none}
 .mv-grid{display:grid;grid-template-columns:repeat(6,1fr);background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden}
 .mv-head{padding:8px;text-align:center;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text-3);background:var(--surface-2);border-bottom:1px solid var(--border)}
 .mv-cell{min-height:110px;padding:6px;border-left:1px solid var(--border-2);border-bottom:1px solid var(--border-2);cursor:pointer;overflow:hidden}
@@ -2485,7 +2485,7 @@ function avisoServidor(msg) {
     tip.textContent = h.dataset.tip;
     tip.style.display = 'block';
     const x = Math.min(e.clientX + 14, window.innerWidth - tip.offsetWidth - 8);
-    tip.style.left = x + 'px'; tip.style.top = (e.clientY + 16) + 'px';
+    tip.style.left = Math.max(8, x) + 'px'; tip.style.top = (e.clientY + 20) + 'px';
   });
   grid.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
   grid.addEventListener('click', e => {
