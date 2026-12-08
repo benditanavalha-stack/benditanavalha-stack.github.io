@@ -2027,10 +2027,16 @@ let servicosDB = [], profissionaisDB = [], clientesDB = [];
 let currentWeekStart = getMonday(new Date());
 
 async function initApp() {
+  // Limpa os exemplos fixos da tela enquanto os dados carregam
+  renderWeekGrid([], new Date(currentWeekStart));
+  updateAgendaStats([]);
+  renderClientesTable([]);
+  showToast('⏳ Carregando dados da planilha…', 8000);
   try {
     await carregarDados();
     await loadAgendamentosSemana();
-  } catch(e) { showToast('❌ ' + e.message, 6000); }
+    showToast('✓ Agenda carregada', 2000);
+  } catch(e) { showToast('❌ ' + e.message, 8000); }
   setupClienteSearch();
 }
 
