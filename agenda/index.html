@@ -2107,6 +2107,7 @@ function setLabel(t) { const l = document.querySelector('.week-label'); if (l) l
 
 async function loadDia() {
   const ini = new Date(diaAtual); ini.setHours(0,0,0,0);
+  if (lembDia.toDateString() !== ini.toDateString()) { lembDia = new Date(ini); carregarLembretes(); }
   const fim = new Date(ini); fim.setHours(23,59,59,999);
   setLabel(diaAtual.toLocaleDateString('pt-BR'));
   const dv = document.getElementById('day-view');
@@ -2593,8 +2594,9 @@ function avisoServidorProf(msg) {
 
 // ── WhatsApp: modelos e lembretes ──
 const LINK_AGENDAMENTO = 'https://online.maapp.com.br/benditanavalha';
+const LEMBRETE_ANTIGO = 'Bom dia, {nome}! 💈\nPassando para lembrar do seu horário *hoje às {hora}* na Bendita Navalha ({servico}).\nSe precisar remarcar, é só responder esta mensagem. Até mais!';
 const MSG_PADRAO = {
-  lembrete:    { titulo: 'Lembrete do dia (enviado de manhã)', texto: 'Bom dia, {nome}! 💈\nPassando para lembrar do seu horário *hoje às {hora}* na Bendita Navalha ({servico}).\nSe precisar remarcar, é só responder esta mensagem. Até mais!' },
+  lembrete:    { titulo: 'Lembrete do horário', texto: '{saudacao}, {nome}! 💈\nPassando para lembrar do seu horário *{quando} às {hora}* na Bendita Navalha ({servico}).\nSe precisar remarcar, é só responder esta mensagem. Até mais!' },
   confirmacao: { titulo: 'Confirmação de agendamento', texto: 'Olá, {nome}! ✅\nSeu horário está confirmado: *{data} às {hora}* — {servico}.\nBarbearia Bendita Navalha 💈' },
   pos:         { titulo: 'Pós-atendimento', texto: 'Obrigado pela visita, {nome}! 🙌\nEsperamos que tenha gostado. Quando quiser voltar, é só agendar: {link}' },
   boasvindas:  { titulo: 'Boas-vindas', texto: 'Olá! Seja bem-vindo(a) à Barbearia Bendita Navalha 💈\nComo podemos ajudar?\nPara agendar seu horário: {link}' },
@@ -2606,7 +2608,7 @@ let MSGS = JSON.parse(JSON.stringify(MSG_PADRAO));
 async function carregarMsgs() {
   try {
     const m = await api('mensagens');
-    Object.keys(m || {}).forEach(k => { if (MSGS[k] && m[k] && m[k].texto) MSGS[k].texto = m[k].texto; });
+    Object.keys(m || {}).forEach(k => { if (MSGS[k] && m[k] && m[k].texto && m[k].texto !== LEMBRETE_ANTIGO) MSGS[k].texto = m[k].texto; });
   } catch(e) { /* servidor antigo: usa os modelos padrão */ }
 }
 function montarMsg(chave, a) {
@@ -2614,12 +2616,24 @@ function montarMsg(chave, a) {
   const primeiro = String((a && a.cliente_nome) || '').trim().split(/\s+/)[0] || '';
   const nome = primeiro ? primeiro.charAt(0).toUpperCase() + primeiro.slice(1) : '';
   return (MSGS[chave] ? MSGS[chave].texto : '')
+    .replace(/\{saudacao\}/g, saudacao())
+    .replace(/\{quando\}/g, d ? quandoTexto(d) : '')
     .replace(/\{nome\}/g, nome)
     .replace(/\{hora\}/g, d ? hhmm(d) : '')
     .replace(/\{data\}/g, d ? d.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' }) : '')
     .replace(/\{servico\}/g, (a && a.servico_nome) || '')
     .replace(/\{profissional\}/g, (a && a.profissional_nome) || 'Evandro')
     .replace(/\{link\}/g, LINK_AGENDAMENTO);
+}
+
+function saudacao() { const h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; }
+function quandoTexto(d) {
+  const hoje = new Date(); hoje.setHours(0,0,0,0);
+  const dia = new Date(d); dia.setHours(0,0,0,0);
+  const dif = Math.round((dia - hoje) / 86400000);
+  if (dif === 0) return 'hoje';
+  if (dif === 1) return 'amanhã';
+  return NOMES_DIA[dia.getDay()].toLowerCase().replace('-feira', '') + ', ' + dia.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
 }
 function foneWhats(tel) {
   let n = String(tel || '').replace(/\D/g, '');
@@ -2638,8 +2652,16 @@ function abrirWhatsApp(tel, texto) {
 
 // Painel "Lembretes de hoje"
 let lembretesHoje = [], lembretesAberto = true;
+let lembDia = (function(){ const d = new Date(); d.setHours(0,0,0,0); return d; })();
+function lembMudar(delta) {
+  if (delta === 'hoje') { lembDia = new Date(); lembDia.setHours(0,0,0,0); }
+  else if (delta === 'amanha') { lembDia = new Date(); lembDia.setHours(0,0,0,0); lembDia.setDate(lembDia.getDate() + 1); }
+  else { lembDia.setDate(lembDia.getDate() + delta); if (lembDia.getDay() === 0) lembDia.setDate(lembDia.getDate() + delta); }
+  lembretesAberto = true;
+  carregarLembretes();
+}
 async function carregarLembretes() {
-  const ini = new Date(); ini.setHours(0,0,0,0);
+  const ini = new Date(lembDia); ini.setHours(0,0,0,0);
   const fim = new Date(ini); fim.setHours(23,59,59,999);
   try { lembretesHoje = (await api('agendamentos', { de: ini.toISOString(), ate: fim.toISOString() })).filter(a => a.status !== 'faltou'); }
   catch(e) { lembretesHoje = []; }
@@ -2653,14 +2675,26 @@ async function carregarLembretes() {
 }
 function renderLembretes() {
   const box = document.getElementById('lembretes-box'); if (!box) return;
-  if (!lembretesHoje.length) { box.style.display = 'none'; return; }
   box.style.display = '';
   const enviados = lembretesHoje.filter(a => a.lembrete_em).length, total = lembretesHoje.length;
-  const tudo = enviados === total;
-  const cab = `<div onclick="lembretesAberto=!lembretesAberto;renderLembretes()" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:${tudo ? 'rgba(40,160,96,.10)' : 'rgba(238,98,21,.10)'}">
-    <div style="font-weight:700;font-size:14px">💬 Lembretes de hoje <span style="font-weight:600;color:var(--text-2)">· ${enviados} de ${total} enviados</span></div>
-    <div style="font-size:12px;color:var(--text-2)">${tudo ? '✓ tudo enviado' : ''} ${lembretesAberto ? '▲' : '▼'}</div></div>`;
-  if (!lembretesAberto) { box.innerHTML = cab; return; }
+  const tudo = total > 0 && enviados === total;
+  const q = quandoTexto(lembDia);
+  const rotulo = (q === 'hoje' || q === 'amanhã' ? q.charAt(0).toUpperCase() + q.slice(1) + ', ' + lembDia.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : q.charAt(0).toUpperCase() + q.slice(1));
+  const bt = 'class="btn btn-ghost" style="padding:2px 9px;font-size:12px" onclick="event.stopPropagation();';
+  const cab = `<div onclick="lembretesAberto=!lembretesAberto;renderLembretes()" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 16px;background:${tudo ? 'rgba(40,160,96,.10)' : 'rgba(238,98,21,.10)'}">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span style="font-weight:700;font-size:14px">💬 Lembretes de</span>
+      <button ${bt}lembMudar(-1)">‹</button>
+      <span style="font-weight:700;font-size:14px;min-width:110px;text-align:center">${rotulo}</span>
+      <button ${bt}lembMudar(1)">›</button>
+      <span style="font-weight:600;color:var(--text-2);font-size:13px">· ${total ? enviados + ' de ' + total + ' enviados' : 'nenhum agendamento'}</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px">
+      <button ${bt}lembMudar('hoje')">Hoje</button>
+      <button ${bt}lembMudar('amanha')">Amanhã</button>
+      <span style="font-size:12px;color:var(--text-2)">${tudo ? '✓ tudo enviado' : ''} ${lembretesAberto ? '▲' : '▼'}</span>
+    </div></div>`;
+  if (!lembretesAberto || !total) { box.innerHTML = cab; return; }
   const linhas = lembretesHoje.map(a => {
     const d = new Date(a.data_hora);
     const tel = a.cliente_telefone;
