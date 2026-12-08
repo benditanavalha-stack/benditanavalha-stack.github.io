@@ -612,6 +612,16 @@ textarea.form-input{resize:vertical}
 .fab:active{transform:translateX(-50%) scale(0.93)}
 /* ── Day view ── */
 .day-view{padding:0}
+.mv-grid{display:grid;grid-template-columns:repeat(6,1fr);background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden}
+.mv-head{padding:8px;text-align:center;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text-3);background:var(--surface-2);border-bottom:1px solid var(--border)}
+.mv-cell{min-height:110px;padding:6px;border-left:1px solid var(--border-2);border-bottom:1px solid var(--border-2);cursor:pointer;overflow:hidden}
+.mv-cell:hover{background:var(--surface-2)}
+.mv-cell.fora{opacity:.35}
+.mv-num{font-weight:700;font-size:13px;margin-bottom:3px;display:flex;justify-content:space-between;align-items:center}
+.mv-cell.hoje .mv-num span:first-child{background:var(--orange);color:#fff;border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center}
+.mv-tot{font-size:10px;font-weight:600;color:var(--text-2)}
+.mv-it{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.5}
+.mv-mais{font-size:10px;color:var(--orange);font-weight:700}
 .dv-row{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--border-2);align-items:flex-start}
 .dv-row:last-child{border-bottom:none}
 .dv-time-col{width:44px;flex-shrink:0;font-size:11px;color:var(--text-3);font-weight:600;padding-top:3px}
@@ -928,47 +938,8 @@ textarea.form-input{resize:vertical}
         </div><!-- /calendar-wrap -->
 
         <!-- Day view (hidden by default) -->
-        <div id="day-view" style="display:none">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
-            <div style="font-weight:700;font-size:18px">Segunda-feira, 9 de Novembro</div>
-            <div style="font-size:13px;color:var(--text-2)">5 agendamentos · R$ 440</div>
-          </div>
-          <div class="dv-row">
-            <div class="dv-time-col">09:00</div>
-            <div class="dv-card" style="background:var(--orange-bg)">
-              <div class="dv-name-row">João Silva</div>
-              <div class="dv-svc-row">Corte · 45min · R$50</div>
-            </div>
-          </div>
-          <div class="dv-row">
-            <div class="dv-time-col">10:00</div>
-            <div class="dv-card" style="background:var(--blue-bg)">
-              <div class="dv-name-row">Pedro Costa</div>
-              <div class="dv-svc-row">Corte + Barba · 1h15 · R$80</div>
-            </div>
-          </div>
-          <div class="dv-row">
-            <div class="dv-time-col">11:00</div>
-            <div class="dv-card" style="background:var(--border-2);border:1px dashed var(--border)">
-              <div class="dv-name-row" style="color:var(--text-3);font-weight:500">Horário livre</div>
-              <div class="dv-svc-row" style="color:var(--text-3)">Clique para agendar</div>
-            </div>
-          </div>
-          <div class="dv-row">
-            <div class="dv-time-col">14:00</div>
-            <div class="dv-card" style="background:var(--purple-bg)">
-              <div class="dv-name-row">Rafael Lima</div>
-              <div class="dv-svc-row">Pigmentação · 1h30 · R$150</div>
-            </div>
-          </div>
-          <div class="dv-row">
-            <div class="dv-time-col">15:00</div>
-            <div class="dv-card" style="background:var(--green-bg)">
-              <div class="dv-name-row" style="color:var(--green)">+ Adicionar agendamento</div>
-              <div class="dv-svc-row">15:00 · horário disponível</div>
-            </div>
-          </div>
-        </div>
+        <div id="day-view" style="display:none"></div>
+        <div id="month-view" style="display:none"></div>
       </div>
 
       <!-- ══ CLIENTES ══ -->
@@ -1852,19 +1823,18 @@ function closeSidebar() {
 }
 
 // View toggle (Semana / Dia / Mês)
+let viewAtual = 'week', diaAtual = (function(){ const d = new Date(); d.setHours(0,0,0,0); return d; })(), mesAtual = (function(){ const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); })();
 function setView(view, btn) {
-  document.querySelectorAll('#view-toggle .vt-btn').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
+  viewAtual = view;
+  document.querySelectorAll('#view-toggle .vt-btn').forEach(b => b.classList.toggle('active', b.getAttribute('onclick').indexOf("'" + view + "'") >= 0));
   const wrap = document.getElementById('calendar-wrap');
-  const grid = document.getElementById('week-grid');
   const dv = document.getElementById('day-view');
-  if (view === 'day') {
-    if (wrap) wrap.style.display = 'none';
-    if (dv) dv.style.display = '';
-  } else {
-    if (wrap) wrap.style.display = '';
-    if (dv) dv.style.display = 'none';
-  }
+  const mv = document.getElementById('month-view');
+  if (wrap) wrap.style.display = view === 'week' ? '' : 'none';
+  if (dv) dv.style.display = view === 'day' ? '' : 'none';
+  if (mv) mv.style.display = view === 'month' ? '' : 'none';
+  if (view === 'month') mesAtual = new Date(diaAtual.getFullYear(), diaAtual.getMonth(), 1);
+  if (typeof SESSAO !== 'undefined' && SESSAO) loadAgendamentosSemana();
 }
 
 // Toast
@@ -2097,6 +2067,8 @@ const GRID_HORA_INI = 9, GRID_HORA_FIM = 19; // grade das 09:00 às 20:00
 const HORA_ALMOCO = 12; // 12:00–13:00 bloqueado
 
 async function loadAgendamentosSemana() {
+  if (viewAtual === 'day') return loadDia();
+  if (viewAtual === 'month') return loadMes();
   const seg = new Date(currentWeekStart);
   const sab = new Date(seg); sab.setDate(seg.getDate() + 5); sab.setHours(23,59,59,999);
   let data = [];
@@ -2105,6 +2077,78 @@ async function loadAgendamentosSemana() {
   } catch(e) { showToast('❌ ' + e.message, 6000); }
   renderWeekGrid(data || [], seg);
   updateAgendaStats(data || []);
+}
+
+
+const NOMES_MES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const NOMES_DIA = ['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'];
+const hhmm = d => d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+function setLabel(t) { const l = document.querySelector('.week-label'); if (l) l.textContent = t; }
+
+async function loadDia() {
+  const ini = new Date(diaAtual); ini.setHours(0,0,0,0);
+  const fim = new Date(ini); fim.setHours(23,59,59,999);
+  setLabel(diaAtual.toLocaleDateString('pt-BR'));
+  const dv = document.getElementById('day-view');
+  if (dv) dv.innerHTML = '<div style="padding:30px;text-align:center;color:var(--text-3)">Carregando…</div>';
+  let data = [];
+  try { data = await api('agendamentos', { de: ini.toISOString(), ate: fim.toISOString() }); } catch(e) { showToast('❌ ' + e.message, 6000); }
+  updateAgendaStats(data);
+  const total = data.reduce((t,a) => t + Number(a.valor||0), 0);
+  let html = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:6px">
+    <div style="font-weight:700;font-size:18px">${NOMES_DIA[ini.getDay()]}, ${ini.getDate()} de ${NOMES_MES[ini.getMonth()]}</div>
+    <div style="font-size:13px;color:var(--text-2)">${data.length} agendamento${data.length===1?'':'s'} · R$ ${total.toLocaleString('pt-BR')}</div></div>
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:4px 16px">`;
+  // um bloco por meia hora, das 9:00 às 19:30
+  for (let m = 9*60; m < 20*60; m += 30) {
+    const h = Math.floor(m/60), mm = m % 60, rot = String(h).padStart(2,'0') + ':' + String(mm).padStart(2,'0');
+    const doSlot = data.filter(a => { const d = new Date(a.data_hora); const t = d.getHours()*60 + d.getMinutes(); return t >= m && t < m + 30; });
+    let cards;
+    if (h === HORA_ALMOCO) cards = '<div class="dv-card" style="cursor:default;background:repeating-linear-gradient(45deg, var(--surface-2), var(--surface-2) 6px, transparent 6px, transparent 12px)"><div class="dv-svc-row">Almoço · bloqueado</div></div>';
+    else if (!doSlot.length) cards = '<div style="flex:1;color:var(--text-3);font-size:12px;padding-top:3px">—</div>';
+    else cards = '<div style="flex:1;display:flex;flex-direction:column;gap:6px">' + doSlot.map(a => {
+      const nome = a.cliente_nome || 'Cliente';
+      const pago = a.pagamento === 'pago' ? ' · Pago' + (a.forma_pagamento && a.forma_pagamento !== 'não informado' ? ' (' + esc(a.forma_pagamento) + ')' : '') : '';
+      return `<div class="dv-card appt ${colorForNome(nome)}" style="cursor:default"><div class="dv-name-row">${hhmm(new Date(a.data_hora))} · ${esc(nome)}</div><div class="dv-svc-row">${esc(a.servico_nome)} · R$${Number(a.valor||0).toFixed(0)}${pago}${a.status==='faltou'?' · Faltou':''}</div></div>`;
+    }).join('') + '</div>';
+    html += `<div class="dv-row"><div class="dv-time-col">${rot}</div>${cards}</div>`;
+  }
+  html += '</div>';
+  if (dv) dv.innerHTML = html;
+}
+
+async function loadMes() {
+  const ini = new Date(mesAtual.getFullYear(), mesAtual.getMonth(), 1);
+  const fim = new Date(mesAtual.getFullYear(), mesAtual.getMonth() + 1, 1); fim.setMilliseconds(-1);
+  setLabel(NOMES_MES[ini.getMonth()] + ' ' + ini.getFullYear());
+  const mv = document.getElementById('month-view');
+  if (mv) mv.innerHTML = '<div style="padding:30px;text-align:center;color:var(--text-3)">Carregando…</div>';
+  let data = [];
+  try { data = await api('agendamentos', { de: ini.toISOString(), ate: fim.toISOString() }); } catch(e) { showToast('❌ ' + e.message, 6000); }
+  updateAgendaStats(data);
+  const porDia = {};
+  data.forEach(a => { const d = new Date(a.data_hora); const k = d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate(); (porDia[k] = porDia[k] || []).push(a); });
+  let html = '<div class="mv-grid">' + ['Seg','Ter','Qua','Qui','Sex','Sáb'].map(n => `<div class="mv-head">${n}</div>`).join('');
+  const hoje = new Date().toDateString();
+  for (let d = getMonday(ini); d <= fim || d.getDay() !== 1; d.setDate(d.getDate() + 1)) {
+    if (d.getDay() === 0) continue; // domingo fechado
+    if (d > fim && d.getDay() === 1) break;
+    const k = d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate();
+    const l = porDia[k] || [];
+    const tot = l.reduce((t,a) => t + Number(a.valor||0), 0);
+    const itens = l.slice(0, 4).map(a => `<div class="mv-it">${hhmm(new Date(a.data_hora))} ${esc(a.cliente_nome || '')}</div>`).join('');
+    const mais = l.length > 4 ? `<div class="mv-mais">+${l.length - 4} mais</div>` : '';
+    const cls = 'mv-cell' + (d.getMonth() !== ini.getMonth() ? ' fora' : '') + (d.toDateString() === hoje ? ' hoje' : '');
+    html += `<div class="${cls}" onclick="abrirDia(${d.getFullYear()},${d.getMonth()},${d.getDate()})">
+      <div class="mv-num"><span>${d.getDate()}</span>${l.length ? `<span class="mv-tot">${l.length} · R$${tot.toLocaleString('pt-BR')}</span>` : ''}</div>${itens}${mais}</div>`;
+  }
+  html += '</div>';
+  if (mv) mv.innerHTML = html;
+}
+function abrirDia(y, m, d) {
+  diaAtual = new Date(y, m, d);
+  currentWeekStart = getMonday(diaAtual);
+  setView('day');
 }
 
 function renderWeekGrid(appts, seg) {
@@ -2172,7 +2216,18 @@ function updateAgendaStats(appts) {
 // Week navigation
 document.querySelectorAll('.week-nav .icon-btn').forEach((btn, i) => {
   btn.addEventListener('click', () => {
-    currentWeekStart.setDate(currentWeekStart.getDate() + (i === 0 ? -7 : 7));
+    const passo = i === 0 ? -1 : 1;
+    if (viewAtual === 'day') {
+      diaAtual.setDate(diaAtual.getDate() + passo);
+      if (diaAtual.getDay() === 0) diaAtual.setDate(diaAtual.getDate() + passo); // pula domingo
+      currentWeekStart = getMonday(diaAtual);
+    } else if (viewAtual === 'month') {
+      mesAtual = new Date(mesAtual.getFullYear(), mesAtual.getMonth() + passo, 1);
+      diaAtual = new Date(mesAtual);
+    } else {
+      currentWeekStart.setDate(currentWeekStart.getDate() + passo * 7);
+      diaAtual = new Date(currentWeekStart);
+    }
     loadAgendamentosSemana();
   });
 });
