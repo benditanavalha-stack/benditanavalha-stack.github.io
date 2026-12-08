@@ -3,7 +3,9 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@400;500;600&display=swap">
-<!-- supabase-js substituído por cliente REST direto -->
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 
 <style>
 /* ── Design tokens ── */
@@ -665,17 +667,13 @@ textarea.form-input{resize:vertical}
   <img src="logo.svg" alt="Bendita Navalha" style="width:369px;height:369px;object-fit:contain" onerror="this.style.display='none'">
   <div style="text-align:center">
     <div style="font-family:var(--font-display);font-size:22px;font-weight:700;color:var(--text)">Sistema Bendita Navalha</div>
-    <div style="font-size:13px;color:var(--text-2);margin-top:4px">Digite seu PIN para entrar</div>
+    <div style="font-size:13px;color:var(--text-2);margin-top:4px">Entre com a conta Google da barbearia</div>
   </div>
-  <div style="display:flex;flex-direction:column;align-items:center;gap:12px;width:260px">
-    <input id="pin-input" type="password" inputmode="numeric" maxlength="6" placeholder="••••"
-      style="width:100%;text-align:center;font-size:28px;letter-spacing:12px;padding:14px;border:2px solid var(--border);border-radius:var(--r);background:var(--surface);color:var(--text);font-family:var(--font-display);outline:none"
-      onkeydown="if(event.key==='Enter')checkPin()"
-      oninput="this.style.borderColor=''">
-    <div id="pin-error" style="display:none;color:var(--red);font-size:13px">PIN incorreto. Tente novamente.</div>
-    <button onclick="checkPin()" style="width:100%;padding:14px;background:var(--orange);color:#fff;border:none;border-radius:var(--r);font-size:15px;font-weight:600;font-family:var(--font-body);cursor:pointer">Entrar</button>
+  <div style="display:flex;flex-direction:column;align-items:center;gap:12px;width:280px;min-height:60px">
+    <div id="g-btn"></div>
+    <div id="login-msg" style="font-size:13px;color:var(--text-2);text-align:center">Carregando…</div>
+    <div id="pin-error" style="display:none;color:var(--red);font-size:13px;text-align:center"></div>
   </div>
-  <div style="font-size:11px;color:var(--text-3)">PIN padrão: 1234</div>
 </div>
 
 <div class="mob-overlay" id="overlay" onclick="closeSidebar()"></div>
@@ -1541,16 +1539,9 @@ textarea.form-input{resize:vertical}
             <div style="font-size:12px;color:rgba(255,255,255,.8)">R$ 229/mês · PIX ou Boleto</div>
           </div>
           <div class="settings-section">
-            <div class="settings-head">Segurança — PIN de acesso</div>
-            <div style="padding:16px 0;display:flex;flex-direction:column;gap:12px">
-              <div class="form-row">
-                <div class="form-group"><label class="form-label">PIN atual</label><input id="pin-atual" class="form-input" type="password" inputmode="numeric" maxlength="6" placeholder="••••"></div>
-                <div class="form-group"><label class="form-label">Novo PIN</label><input id="pin-novo" class="form-input" type="password" inputmode="numeric" maxlength="6" placeholder="••••"></div>
-                <div class="form-group"><label class="form-label">Confirmar PIN</label><input id="pin-conf" class="form-input" type="password" inputmode="numeric" maxlength="6" placeholder="••••"></div>
-              </div>
-              <div><button class="btn btn-primary" onclick="salvarPin()">Salvar novo PIN</button></div>
-              <div style="font-size:12px;color:var(--text-3)">O PIN protege o acesso ao sistema. PIN padrão: 1234</div>
-            </div>
+            <div class="settings-head">Segurança — acesso</div>
+            <div class="settings-row"><span class="settings-row-label">Conectado como</span><span class="settings-row-val"><span id="sessao-email">—</span><button class="btn btn-ghost" style="padding:2px 8px;font-size:11px" onclick="sair()">Sair</button></span></div>
+            <div style="padding:10px 20px;font-size:12px;color:var(--text-3)">Os dados ficam na planilha "Bendita Agenda — Dados" no seu Google Drive. Só contas autorizadas no Apps Script conseguem entrar.</div>
           </div>
           <div class="settings-section">
             <div class="settings-head">Conta</div>
@@ -1716,7 +1707,7 @@ textarea.form-input{resize:vertical}
         </div>
         <div class="form-group">
           <label class="form-label">Horário</label>
-          <select id="modal-hora" class="form-input"><option>08:00</option><option>08:30</option><option>09:00</option><option selected>09:30</option><option>10:00</option><option>10:30</option><option>11:00</option><option>11:30</option><option>13:00</option><option>13:30</option><option>14:00</option><option>14:30</option><option>15:00</option><option>15:30</option><option>16:00</option><option>16:30</option><option>17:00</option><option>17:30</option></select>
+          <select id="modal-hora" class="form-input"><option>08:00</option><option>08:30</option><option>09:00</option><option selected>09:30</option><option>10:00</option><option>10:30</option><option>11:00</option><option>11:30</option><option>13:00</option><option>13:30</option><option>14:00</option><option>14:30</option><option>15:00</option><option>15:30</option><option>16:00</option><option>16:30</option><option>17:00</option><option>17:30</option><option>18:00</option><option>18:30</option><option>19:00</option><option>19:30</option></select>
         </div>
       </div>
       <div class="form-group">
@@ -1858,13 +1849,13 @@ function setView(view, btn) {
 
 // Toast
 let toastTimer;
-function showToast(msg) {
+function showToast(msg, ms) {
   const t = document.getElementById('toast');
   if (!t) return;
   t.textContent = msg;
   t.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+  toastTimer = setTimeout(() => t.classList.remove('show'), ms || 2600);
 }
 
 // Bottom nav active
@@ -1918,83 +1909,108 @@ function updateThemeIcon(theme) {
 })();
 
 // ══════════════════════════════════════════════
-// ── SUPABASE INTEGRATION ──
+// ── SERVIDOR (Google Apps Script + planilha no Drive) ──
 // ══════════════════════════════════════════════
-const SB_URL = 'https://zwnjtuoskkifnvvbcyuc.supabase.co';
-const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp3bmp0dW9za2tpZm52dmJjeXVjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQxODEwOTAsImV4cCI6MjEwOTc1NzA5MH0.gBFmxBvTy5NcJtktRynWeBpqNQYERzajC625Ar4vB2A';
+// Endereço do app da web do Apps Script "Bendita Agenda" (termina em /exec).
+// Não é segredo: sem o login Google autorizado, o servidor não entrega nem grava nada.
+const API_URL = 'COLE_AQUI_O_ENDERECO_EXEC';
 
-// ── Mini cliente REST Supabase (compatível com qualquer tipo de chave) ──
-function _sbHeaders(extra={}) {
-  return { 'apikey': SB_KEY, 'Authorization': 'Bearer '+SB_KEY, ...extra };
+let SESSAO = null;
+try {
+  const s = JSON.parse(localStorage.getItem('ba-sessao') || 'null');
+  if (s && s.sessao && s.expira_em > Date.now() + 60000) SESSAO = s;
+} catch(e){}
+
+// Escapa texto antes de colocar no HTML (nomes vindos da planilha)
+function esc(v) {
+  return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
-function _sbHeadersPost(extra={}) {
-  return { 'apikey': SB_KEY, 'Authorization': 'Bearer '+SB_KEY, 'Content-Type': 'application/json', 'Prefer': 'return=representation', ...extra };
-}
-function _buildUrl(table, params) {
-  const u = new URL(`${SB_URL}/rest/v1/${table}`);
-  Object.entries(params).forEach(([k,v]) => v != null && u.searchParams.set(k, v));
-  return u.toString();
-}
-class _SBQ {
-  constructor(t) { this.t=t; this._s='*'; this._f=[]; this._ord=null; this._lim=null; this._sg=false; this._ins=null; this._met='GET'; }
-  select(c='*'){this._s=c;return this;}
-  eq(c,v){this._f.push([c,'eq.'+v]);return this;}
-  ilike(c,v){this._f.push([c,'ilike.'+v]);return this;}
-  gte(c,v){this._f.push([c,'gte.'+v]);return this;}
-  lte(c,v){this._f.push([c,'lte.'+v]);return this;}
-  order(c,o={}){this._ord=c+(o.ascending===false?'.desc':'');return this;}
-  limit(n){this._lim=n;return this;}
-  single(){this._sg=true;return this;}
-  insert(d){this._ins=d;this._met='POST';return this;}
-  async _run(){
-    const h=this._met==='POST' ? _sbHeadersPost() : _sbHeaders(this._sg?{'Accept':'application/vnd.pgrst.object+json'}:{});
-    const params={select:this._s};
-    if(this._ord)params.order=this._ord;
-    if(this._lim)params.limit=this._lim;
-    this._f.forEach(([k,v])=>params[k]=v);
-    const url=_buildUrl(this.t,params);
-    const opts={method:this._met,headers:h};
-    if(this._ins) opts.body=JSON.stringify(Array.isArray(this._ins)?this._ins:[this._ins]);
-    try {
-      const r=await fetch(url,opts);
-      if(!r.ok){const e=await r.json().catch(()=>({message:r.statusText,code:r.status}));return{data:null,error:e};}
-      const data=await r.json();
-      return{data,error:null};
-    } catch(e){return{data:null,error:{message:e.message,code:'FETCH_ERROR'}};}
+
+async function api(acao, params = {}) {
+  let r;
+  try {
+    // Corpo em texto simples: evita a checagem CORS extra que o Apps Script não responde
+    r = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ acao, sessao: SESSAO && SESSAO.sessao, ...params }) });
+  } catch(e) { throw new Error('Sem conexão com o servidor da agenda.'); }
+  let j;
+  try { j = await r.json(); } catch(e) { throw new Error('Resposta inválida do servidor (' + r.status + ').'); }
+  if (!j.ok) {
+    const err = new Error((j.error && j.error.message) || 'Erro no servidor');
+    err.code = j.error && j.error.code;
+    if (err.code === 'SESSAO') { sairLocal(); }
+    throw err;
   }
-  then(res,rej){return this._run().then(res,rej);}
+  return j.data;
 }
-class _SBFrom {
-  constructor(t){this.t=t;}
-  select(c){return new _SBQ(this.t).select(c);}
-  insert(d){const q=new _SBQ(this.t);q._met='POST';q._ins=d;return q;}
-}
-const sb = { from: t => new _SBFrom(t) };
 
-// ── PIN Auth ──
-function checkPin() {
-  const savedPin = (function(){ try { return localStorage.getItem('ba-pin') || '1234'; } catch(e){ return '1234'; } })();
-  const entered = document.getElementById('pin-input').value;
-  if (entered === savedPin) {
-    document.getElementById('pin-screen').style.display = 'none';
+// ── Login com Google ──
+function loginMsg(t) { const m = document.getElementById('login-msg'); if (m) m.textContent = t || ''; }
+function loginErro(t) {
+  const e = document.getElementById('pin-error');
+  if (e) { e.textContent = t; e.style.display = t ? '' : 'none'; }
+  loginMsg('');
+}
+function esconderLogin() {
+  document.getElementById('pin-screen').style.display = 'none';
+  const el = document.getElementById('sessao-email');
+  if (el && SESSAO) el.textContent = SESSAO.email;
+}
+function esperarGoogle() {
+  return new Promise((res, rej) => {
+    let n = 0;
+    const t = setInterval(() => {
+      if (window.google && google.accounts && google.accounts.id) { clearInterval(t); res(); }
+      else if (++n > 100) { clearInterval(t); rej(new Error('Não foi possível carregar o login do Google.')); }
+    }, 100);
+  });
+}
+async function iniciarLogin() {
+  if (API_URL.indexOf('COLE_AQUI') === 0) { loginErro('Agenda ainda não ligada ao servidor (falta o endereço do Apps Script).'); return; }
+  if (SESSAO) { esconderLogin(); initApp(); return; }
+  try {
+    const r = await fetch(API_URL);
+    const j = await r.json();
+    const clientId = j.data && j.data.client_id;
+    if (!clientId || clientId.indexOf('COLE_AQUI') === 0) throw new Error('O servidor ainda não tem o ID do cliente Google configurado.');
+    await esperarGoogle();
+    google.accounts.id.initialize({ client_id: clientId, callback: onGoogleCredential, auto_select: true, cancel_on_tap_outside: false });
+    google.accounts.id.renderButton(document.getElementById('g-btn'), { theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill', locale: 'pt-BR', width: 260 });
+    loginMsg('');
+  } catch(e) {
+    loginErro(e.message || 'Não foi possível conectar ao servidor da agenda.');
+  }
+}
+async function onGoogleCredential(resp) {
+  loginErro(''); loginMsg('Entrando…');
+  try {
+    SESSAO = null;
+    const d = await api('login', { credential: resp.credential });
+    SESSAO = d;
+    try { localStorage.setItem('ba-sessao', JSON.stringify(d)); } catch(e){}
+    esconderLogin();
     initApp();
-  } else {
-    document.getElementById('pin-error').style.display = '';
-    document.getElementById('pin-input').value = '';
-    document.getElementById('pin-input').style.borderColor = 'var(--red)';
-    document.getElementById('pin-input').focus();
-  }
+  } catch(e) { loginErro(e.message); }
 }
-// Allow Enter key on PIN
-document.getElementById('pin-input').addEventListener('keydown', function(e){
-  if (e.key === 'Enter') checkPin();
-});
-// Set today's date in modal
-(function(){
+function sairLocal() {
+  SESSAO = null;
+  try { localStorage.removeItem('ba-sessao'); } catch(e){}
+  try { google.accounts.id.disableAutoSelect(); } catch(e){}
+  location.reload();
+}
+function sair() {
+  const s = SESSAO;
+  if (s) fetch(API_URL, { method: 'POST', body: JSON.stringify({ acao: 'sair', sessao: s.sessao }) }).catch(()=>{}).finally(sairLocal);
+  else sairLocal();
+}
+
+// Data de hoje (fuso local) no modal
+function hojeLocal() {
   const d = new Date();
-  const dateStr = d.toISOString().split('T')[0];
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+(function(){
   const inp = document.getElementById('modal-data');
-  if (inp) inp.value = dateStr;
+  if (inp) inp.value = hojeLocal();
 })();
 
 // ── App init ──
@@ -2002,9 +2018,10 @@ let servicosDB = [], profissionaisDB = [], clientesDB = [];
 let currentWeekStart = getMonday(new Date());
 
 async function initApp() {
-  if (!sb) { showToast('⚠️ Sem conexão com banco de dados'); return; }
-  await Promise.all([loadServicos(), loadProfissionais(), loadClientes()]);
-  await loadAgendamentosSemana();
+  try {
+    await carregarDados();
+    await loadAgendamentosSemana();
+  } catch(e) { showToast('❌ ' + e.message, 6000); }
   setupClienteSearch();
 }
 
@@ -2016,23 +2033,23 @@ function getMonday(date) {
   return d;
 }
 
-// ── Serviços ──
-async function loadServicos() {
-  if (!sb) return;
-  const { data } = await sb.from('servicos').select('*').eq('ativo', true).order('preco');
-  servicosDB = data || [];
+// Serviços, profissionais e clientes vêm juntos numa chamada só
+async function carregarDados() {
+  const d = await api('dados');
+  servicosDB = d.servicos || [];
+  profissionaisDB = d.profissionais || [];
+  clientesDB = d.clientes || [];
   const sel = document.getElementById('modal-servico');
   if (sel) sel.innerHTML = '<option value="">Selecione o serviço</option>' +
-    servicosDB.map(s => `<option value="${s.id}">${s.nome} — R$${Number(s.preco).toFixed(2).replace('.',',')} · ${s.duracao_min}min</option>`).join('');
+    servicosDB.map(s => `<option value="${esc(s.id)}">${esc(s.nome)} — R$${Number(s.preco).toFixed(2).replace('.',',')} · ${esc(s.duracao_min)}min</option>`).join('');
+  const selP = document.getElementById('modal-profissional');
+  if (selP) selP.innerHTML = profissionaisDB.map(p => `<option value="${esc(p.id)}">${esc(p.nome)}</option>`).join('');
+  renderClientesTable(clientesDB);
+  const dl = document.getElementById('cl-list');
+  if (dl) dl.innerHTML = clientesDB.map(c => `<option value="${esc(c.nome)}">`).join('');
 }
-
-// ── Profissionais ──
-async function loadProfissionais() {
-  if (!sb) return;
-  const { data } = await sb.from('profissionais').select('*').eq('ativo', true);
-  profissionaisDB = data || [];
-  const sel = document.getElementById('modal-profissional');
-  if (sel) sel.innerHTML = profissionaisDB.map(p => `<option value="${p.id}">${p.nome}</option>`).join('');
+async function loadClientes() {
+  try { await carregarDados(); } catch(e) { showToast('❌ ' + e.message, 6000); }
 }
 
 // ── Agendamentos ──
@@ -2042,16 +2059,15 @@ function colorForNome(nome) {
   return APPT_COLORS[Math.abs(h)];
 }
 
+const GRID_HORA_INI = 8, GRID_HORA_FIM = 19;
+
 async function loadAgendamentosSemana() {
-  if (!sb) return;
   const seg = new Date(currentWeekStart);
   const sab = new Date(seg); sab.setDate(seg.getDate() + 5); sab.setHours(23,59,59,999);
-  const { data } = await sb.from('agendamentos')
-    .select('*, clientes(nome), servicos(nome, preco)')
-    .gte('data_hora', seg.toISOString())
-    .lte('data_hora', sab.toISOString())
-    .neq('status', 'cancelado')
-    .order('data_hora');
+  let data = [];
+  try {
+    data = await api('agendamentos', { de: seg.toISOString(), ate: sab.toISOString() });
+  } catch(e) { showToast('❌ ' + e.message, 6000); }
   renderWeekGrid(data || [], seg);
   updateAgendaStats(data || []);
 }
@@ -2059,7 +2075,6 @@ async function loadAgendamentosSemana() {
 function renderWeekGrid(appts, seg) {
   const grid = document.getElementById('week-grid');
   if (!grid) return;
-  // Update week label
   const fim = new Date(seg); fim.setDate(seg.getDate() + 5);
   const meses = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
   const label = document.querySelector('.week-label');
@@ -2068,7 +2083,6 @@ function renderWeekGrid(appts, seg) {
       ? `${seg.getDate()} – ${fim.getDate()} de ${meses[seg.getMonth()]} ${seg.getFullYear()}`
       : `${seg.getDate()} ${meses[seg.getMonth()]} – ${fim.getDate()} ${meses[fim.getMonth()]} ${seg.getFullYear()}`;
   }
-  // Update day headers
   const headers = grid.querySelectorAll('.wg-day-header');
   const dnames = ['Seg','Ter','Qua','Qui','Sex','Sáb'];
   headers.forEach((h, i) => {
@@ -2077,34 +2091,37 @@ function renderWeekGrid(appts, seg) {
     const dname = h.querySelector('.wg-dname'); if (dname) dname.textContent = dnames[i];
     h.classList.toggle('today', d.toDateString() === new Date().toDateString());
   });
-  // Clear cells
+  // Recria as linhas de horário (tira os exemplos fixos do HTML)
+  grid.querySelectorAll('.wg-time, .wg-cell').forEach(el => el.remove());
+  for (let h = GRID_HORA_INI; h <= GRID_HORA_FIM; h++) {
+    const t = document.createElement('div'); t.className = 'wg-time'; t.textContent = String(h).padStart(2,'0') + ':00';
+    grid.appendChild(t);
+    for (let d = 0; d < 6; d++) { const c = document.createElement('div'); c.className = 'wg-cell'; c.style.height = 'auto'; c.style.minHeight = '68px'; grid.appendChild(c); }
+  }
   const cells = Array.from(grid.querySelectorAll('.wg-cell'));
-  cells.forEach(c => c.innerHTML = '');
-  // Place appointments
   appts.forEach(a => {
     const dt = new Date(a.data_hora);
     const dayIdx = (dt.getDay() + 6) % 7;
     if (dayIdx > 5) return;
-    const rowIdx = dt.getHours() - 8;
-    if (rowIdx < 0 || rowIdx > 9) return;
-    const cellIdx = rowIdx * 6 + dayIdx;
-    if (cellIdx >= cells.length) return;
-    const nome = a.clientes?.nome || a.cliente_nome || 'Cliente';
-    const svc = a.servicos?.nome || a.servico_nome || 'Serviço';
-    const val = a.valor || a.servicos?.preco || 0;
+    const rowIdx = dt.getHours() - GRID_HORA_INI;
+    if (rowIdx < 0 || rowIdx > GRID_HORA_FIM - GRID_HORA_INI) return;
+    const cell = cells[rowIdx * 6 + dayIdx];
+    if (!cell) return;
+    const nome = a.cliente_nome || 'Cliente';
+    const svc = a.servico_nome || 'Serviço';
     const timeStr = dt.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
-    cells[cellIdx].innerHTML = `<div class="appt ${colorForNome(nome)}">
+    cell.insertAdjacentHTML('beforeend', `<div class="appt ${colorForNome(nome)}" style="margin-bottom:3px">
       <div class="appt-time">${timeStr}</div>
-      <div class="appt-name">${nome}</div>
-      <div class="appt-svc">${svc} · R$${Number(val).toFixed(0)}</div>
-    </div>`;
+      <div class="appt-name">${esc(nome)}</div>
+      <div class="appt-svc">${esc(svc)} · R$${Number(a.valor || 0).toFixed(0)}</div>
+    </div>`);
   });
 }
 
 function updateAgendaStats(appts) {
   const cards = document.querySelectorAll('#page-agenda .stat-card');
   if (cards[0]) cards[0].querySelector('.stat-val').textContent = appts.length;
-  const receita = appts.reduce((s,a) => s + Number(a.valor || a.servicos?.preco || 0), 0);
+  const receita = appts.reduce((s,a) => s + Number(a.valor || 0), 0);
   if (cards[1]) cards[1].querySelector('.stat-val').textContent = 'R$' + receita.toLocaleString('pt-BR');
   const unicos = new Set(appts.map(a => a.cliente_id).filter(Boolean)).size;
   if (cards[2]) cards[2].querySelector('.stat-val').textContent = unicos || appts.length;
@@ -2119,8 +2136,9 @@ document.querySelectorAll('.week-nav .icon-btn').forEach((btn, i) => {
 });
 
 // ── Save Agendamento ──
+let _salvando = false;
 async function saveAgendamento() {
-  if (!sb) { showToast('⚠️ Sem conexão com banco de dados'); return; }
+  if (_salvando) return;
   const clienteNome = (document.getElementById('modal-cliente')?.value || '').trim();
   const data = document.getElementById('modal-data')?.value;
   const hora = document.getElementById('modal-hora')?.value;
@@ -2130,26 +2148,17 @@ async function saveAgendamento() {
   if (!clienteNome || !data || !hora || !servicoId) {
     showToast('⚠️ Preencha cliente, data, horário e serviço'); return;
   }
-  // Find or create cliente
-  let clienteId = null;
-  const { data: existing } = await sb.from('clientes').select('id').ilike('nome', clienteNome).limit(1);
-  if (existing?.length) { clienteId = existing[0].id; }
-  else {
-    const { data: novo } = await sb.from('clientes').insert([{nome: clienteNome}]).select('id');
-    if (novo?.[0]) { clienteId = novo[0].id; clientesDB.push({id: novo[0].id, nome: clienteNome}); }
-  }
-  const servico = servicosDB.find(s => s.id === servicoId);
-  const dataHora = new Date(`${data}T${hora}:00`).toISOString();
-  const { error } = await sb.from('agendamentos').insert([{
-    cliente_id: clienteId, cliente_nome: clienteNome,
-    servico_id: servicoId, servico_nome: servico?.nome,
-    profissional_id: profId || null,
-    data_hora: dataHora, valor: servico?.preco, observacoes: obs
-  }]);
-  if (error) { showToast('❌ Erro: ' + error.message); return; }
+  _salvando = true;
+  showToast('⏳ Salvando…', 3000);
+  try {
+    await api('salvarAgendamento', {
+      cliente_nome: clienteNome, servico_id: servicoId, profissional_id: profId || '',
+      data_hora: new Date(`${data}T${hora}:00`).toISOString(), observacoes: obs
+    });
+  } catch(e) { showToast('❌ ' + e.message, 6000); _salvando = false; return; }
+  _salvando = false;
   closeModal();
   showToast('✓ Agendamento confirmado!');
-  // Reset modal fields
   document.getElementById('modal-cliente').value = '';
   document.getElementById('modal-obs').value = '';
   await loadAgendamentosSemana();
@@ -2157,17 +2166,6 @@ async function saveAgendamento() {
 }
 
 // ── Clientes ──
-async function loadClientes() {
-  if (!sb) return;
-  const { data, error } = await sb.from('clientes').select('*').order('nome');
-  if (error) { console.error('loadClientes:', error); }
-  clientesDB = data || [];
-  renderClientesTable(clientesDB);
-  // Update datalist
-  const dl = document.getElementById('cl-list');
-  if (dl) dl.innerHTML = clientesDB.map(c => `<option value="${c.nome}">`).join('');
-}
-
 const AVATAR_COLORS = ['#EE6215','#2D6ED4','#28A060','#7040C8','#0891B2','#D45510'];
 function renderClientesTable(list) {
   const tbody = document.getElementById('clientes-tbody');
@@ -2183,25 +2181,28 @@ function renderClientesTable(list) {
     const color = AVATAR_COLORS[i % AVATAR_COLORS.length];
     const tel = c.telefone ? c.telefone.replace(/(\d{2})(\d{4,5})(\d{4})/, '($1) $2-$3') : '—';
     return `<tr>
-      <td><div class="client-cell"><div class="cav" style="background:${color}">${initial}</div>
-        <div><div class="client-name">${c.nome}</div><div class="client-email">${c.email || ''}</div></div></div></td>
-      <td class="hide-mobile">${tel}</td>
+      <td><div class="client-cell"><div class="cav" style="background:${color}">${esc(initial)}</div>
+        <div><div class="client-name">${esc(c.nome)}</div><div class="client-email">${esc(c.email)}</div></div></div></td>
+      <td class="hide-mobile">${esc(tel)}</td>
       <td>${c.total_visitas || '—'}</td>
       <td>${c.total_gasto ? 'R$'+Number(c.total_gasto).toLocaleString('pt-BR') : '—'}</td>
       <td><span class="badge bg">Ativo</span></td>
-      <td><button class="btn btn-ghost" style="padding:4px 10px;font-size:12px" onclick="verCliente(${c.id})">Ver</button></td>
+      <td><button class="btn btn-ghost" style="padding:4px 10px;font-size:12px" onclick="verCliente('${esc(c.id)}')">Ver</button></td>
     </tr>`;
   }).join('');
 }
 
 function verCliente(id) {
-  const c = clientesDB.find(x => x.id === id);
+  const c = clientesDB.find(x => String(x.id) === String(id));
   if (c) showToast('Cliente: ' + c.nome + (c.telefone ? ' · ' + c.telefone : ''));
 }
 
+let _buscaPronta = false;
 function setupClienteSearch() {
+  if (_buscaPronta) return;
   const inp = document.querySelector('#page-clientes .search-wrap input');
   if (!inp) return;
+  _buscaPronta = true;
   inp.addEventListener('input', function() {
     const q = this.value.toLowerCase().trim();
     const filtered = !q ? clientesDB : clientesDB.filter(c =>
@@ -2231,10 +2232,8 @@ async function importarClientes(input) {
   const wb = XLSX.read(buf, {type:'array'});
   const ws = wb.Sheets[wb.SheetNames[0]];
   const rows = XLSX.utils.sheet_to_json(ws, {defval:''});
-
   if (!rows.length) { showToast('⚠️ Planilha vazia ou formato não reconhecido'); return; }
 
-  // Detecta colunas automaticamente (case-insensitive, aceita variações)
   const colMap = key => {
     const k = key.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
     if (/nome|name/.test(k)) return 'nome';
@@ -2243,83 +2242,24 @@ async function importarClientes(input) {
     if (/obs|nota|note/.test(k)) return 'observacoes';
     return null;
   };
-
-  const headers = Object.keys(rows[0]);
   const mapa = {};
-  headers.forEach(h => { const c = colMap(h); if (c) mapa[c] = h; });
-
+  Object.keys(rows[0]).forEach(h => { const c = colMap(h); if (c && !mapa[c]) mapa[c] = h; });
   if (!mapa.nome) { showToast('⚠️ Coluna "Nome" não encontrada na planilha'); return; }
 
-  showToast(`⏳ Importando ${rows.length} clientes...`, 4000);
+  const linhas = rows.map(row => ({
+    nome: String(row[mapa.nome] || '').trim(),
+    telefone: mapa.telefone ? String(row[mapa.telefone] || '').replace(/\D/g,'') : '',
+    email: mapa.email ? String(row[mapa.email] || '').trim() : '',
+    observacoes: mapa.observacoes ? String(row[mapa.observacoes] || '').trim() : '',
+  })).filter(l => l.nome);
 
-  let ok = 0, skip = 0, err = 0;
-  for (const row of rows) {
-    const nome = String(row[mapa.nome] || '').trim();
-    if (!nome) { skip++; continue; }
-    const tel = mapa.telefone ? String(row[mapa.telefone] || '').replace(/\D/g,'') : '';
-    const email = mapa.email ? String(row[mapa.email] || '').trim() : '';
-    const obs = mapa.observacoes ? String(row[mapa.observacoes] || '').trim() : '';
-
-    // Verifica se já existe pelo nome
-    const jaExiste = clientesDB.find(c => c.nome?.toLowerCase() === nome.toLowerCase());
-
-    if (jaExiste) {
-      // Atualiza com telefone/email se o registro existente não tem
-      const semTel = !jaExiste.telefone && tel;
-      const semEmail = !jaExiste.email && email;
-      if (semTel || semEmail) {
-        const upd = {};
-        if (semTel) upd.telefone = tel;
-        if (semEmail) upd.email = email;
-        if (obs && !jaExiste.observacoes) upd.observacoes = obs;
-        const u = new URL(`${SB_URL}/rest/v1/clientes`);
-        u.searchParams.set('nome', 'eq.' + nome);
-        await fetch(u.toString(), {
-          method: 'PATCH',
-          headers: _sbHeadersPost(),
-          body: JSON.stringify(upd)
-        });
-        ok++;
-      } else { skip++; }
-      continue;
-    }
-
-    // Novo cliente
-    const payload = { nome };
-    if (tel) payload.telefone = tel;
-    if (email) payload.email = email;
-    if (obs) payload.observacoes = obs;
-    const { error } = await sb.from('clientes').insert(payload);
-    if (error) {
-      if (err === 0) {
-        showToast('❌ ' + (error.message || error.code || JSON.stringify(error)), 10000);
-        err++; break;
-      }
-      err++;
-    } else ok++;
-  }
-
-  await loadClientes();
-  if (err > 0 && ok === 0) {
-    // Já mostrou o erro acima
-  } else {
-    showToast(`✓ Importados: ${ok} · Já existiam: ${skip}${err ? ' · Erros: '+err : ''}`, 4000);
-  }
+  showToast(`⏳ Importando ${linhas.length} clientes...`, 6000);
+  try {
+    const r = await api('importarClientes', { linhas });
+    await loadClientes();
+    showToast(`✓ Novos: ${r.novos} · Atualizados: ${r.atualizados} · Já existiam: ${r.iguais}`, 5000);
+  } catch(e) { showToast('❌ ' + e.message, 8000); }
 }
 
-// ── Configurações: alterar PIN ──
-function salvarPin() {
-  const atual = (document.getElementById('pin-atual')?.value || '').trim();
-  const novo = (document.getElementById('pin-novo')?.value || '').trim();
-  const conf = (document.getElementById('pin-conf')?.value || '').trim();
-  const pinSalvo = (function(){ try { return localStorage.getItem('ba-pin') || '1234'; } catch(e){ return '1234'; } })();
-  if (atual !== pinSalvo) { showToast('❌ PIN atual incorreto'); return; }
-  if (novo.length < 4) { showToast('⚠️ PIN deve ter pelo menos 4 dígitos'); return; }
-  if (novo !== conf) { showToast('⚠️ PINs não coincidem'); return; }
-  try { localStorage.setItem('ba-pin', novo); } catch(e){}
-  showToast('✓ PIN alterado com sucesso!');
-  if (document.getElementById('pin-atual')) document.getElementById('pin-atual').value = '';
-  if (document.getElementById('pin-novo')) document.getElementById('pin-novo').value = '';
-  if (document.getElementById('pin-conf')) document.getElementById('pin-conf').value = '';
-}
+iniciarLogin();
 </script>
