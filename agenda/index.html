@@ -1915,6 +1915,9 @@ function updateThemeIcon(theme) {
 // Não é segredo: sem o login Google autorizado, o servidor não entrega nem grava nada.
 const API_URL = 'https://script.google.com/macros/s/AKfycbxDEYdQTq4UGg8bBdXSQMqiUc2soNYkr8fYgoAEyjsGi-D1J0UGE6klWSh7QpV-JexASg/exec';
 
+// ID do cliente OAuth (Google Cloud, projeto da barbearia). Não é segredo.
+const GOOGLE_CLIENT_ID = '30050682011-8h9sk74lnjhuqggqg7u9hcv1aekotcmn.apps.googleusercontent.com';
+
 let SESSAO = null;
 try {
   const s = JSON.parse(localStorage.getItem('ba-sessao') || 'null');
@@ -1968,10 +1971,7 @@ async function iniciarLogin() {
   if (API_URL.indexOf('COLE_AQUI') === 0) { loginErro('Agenda ainda não ligada ao servidor (falta o endereço do Apps Script).'); return; }
   if (SESSAO) { esconderLogin(); initApp(); return; }
   try {
-    const r = await fetch(API_URL);
-    const j = await r.json();
-    const clientId = j.data && j.data.client_id;
-    if (!clientId || clientId.indexOf('COLE_AQUI') === 0) throw new Error('O servidor ainda não tem o ID do cliente Google configurado.');
+    const clientId = GOOGLE_CLIENT_ID;
     await esperarGoogle();
     google.accounts.id.initialize({ client_id: clientId, callback: onGoogleCredential, auto_select: true, cancel_on_tap_outside: false });
     google.accounts.id.renderButton(document.getElementById('g-btn'), { theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill', locale: 'pt-BR', width: 260 });
