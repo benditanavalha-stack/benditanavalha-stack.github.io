@@ -625,7 +625,7 @@ textarea.form-input{resize:vertical}
 .mv-cell.hoje .mv-num span:first-child{background:var(--orange);color:#fff;border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center}
 .mv-tot{font-size:10px;font-weight:600;color:var(--text-2)}
 .mv-it{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.5}
-.mv-mais{font-size:10px;color:var(--orange);font-weight:700}
+.mv-mais{font-size:12.5px;color:var(--orange);font-weight:700;margin-top:3px}
 .dv-row{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--border-2);align-items:flex-start}
 .dv-row:last-child{border-bottom:none}
 .dv-time-col{width:44px;flex-shrink:0;font-size:11px;color:var(--text-3);font-weight:600;padding-top:3px}
@@ -2151,7 +2151,7 @@ async function loadMes() {
     const l = porDia[k] || [];
     const tot = l.reduce((t,a) => t + Number(a.valor||0), 0);
     const itens = l.slice(0, 4).map(a => `<div class="mv-it">${hhmm(new Date(a.data_hora))} ${esc(a.cliente_nome || '')}</div>`).join('');
-    const mais = l.length > 4 ? `<div class="mv-mais">+${l.length - 4} mais</div>` : '';
+    const mais = l.length ? `<div class="mv-mais">${l.length > 4 ? '+' + (l.length - 4) + ' mais · ' : ''}${l.length} cliente${l.length === 1 ? '' : 's'}</div>` : '';
     const cls = 'mv-cell' + (d.getMonth() !== ini.getMonth() ? ' fora' : '') + (d.toDateString() === hoje ? ' hoje' : '');
     html += `<div class="${cls}" onclick="abrirDia(${d.getFullYear()},${d.getMonth()},${d.getDate()})">
       <div class="mv-num"><span>${d.getDate()}</span>${l.length ? `<span class="mv-tot">${l.length} · R$${tot.toLocaleString('pt-BR')}</span>` : ''}</div>${itens}${mais}</div>`;
