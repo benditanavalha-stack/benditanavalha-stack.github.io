@@ -1316,6 +1316,7 @@ textarea.form-input{resize:vertical}
             <div class="stat-label">Recebido</div>
             <div class="stat-val" id="cob-pago">—</div>
             <div class="stat-sub" id="cob-pago-n"></div>
+            <div id="cob-formas" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border-2)"></div>
           </div>
           <div class="stat-card">
             <div class="stat-label">Pendente (já atendidos)</div>
@@ -2401,10 +2402,17 @@ async function carregarCobrancas() {
   const soma = l => l.reduce((t, a) => t + Number(a.valor || 0), 0);
   const pagos = cobLista.filter(a => a._sit === 'pago'), pend = cobLista.filter(a => a._sit === 'pendente'), fut = cobLista.filter(a => a._sit === 'agendado');
   const set = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };
+  const formas = ['Dinheiro', 'Débito', 'Crédito', 'Pix'];
   const porForma = {};
-  pagos.forEach(a => { const f = a.forma_pagamento && a.forma_pagamento !== 'não informado' ? a.forma_pagamento : null; if (f) porForma[f] = (porForma[f] || 0) + Number(a.valor || 0); });
-  const det = Object.keys(porForma).map(f => f + ' ' + brl(porForma[f])).join(' · ');
-  set('cob-pago', brl(soma(pagos))); set('cob-pago-n', pagos.length + ' atendimentos' + (det ? ' — ' + det : ''));
+  formas.concat(['Não informado']).forEach(f => porForma[f] = { n: 0, v: 0 });
+  pagos.forEach(a => {
+    const f = formas.indexOf(a.forma_pagamento) >= 0 ? a.forma_pagamento : 'Não informado';
+    porForma[f].n++; porForma[f].v += Number(a.valor || 0);
+  });
+  set('cob-pago', brl(soma(pagos))); set('cob-pago-n', pagos.length + ' atendimentos');
+  const det = document.getElementById('cob-formas');
+  if (det) det.innerHTML = formas.concat(porForma['Não informado'].n ? ['Não informado'] : []).map(f =>
+    `<div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:2px 0;${f === 'Não informado' ? 'color:var(--text-3)' : ''}"><span>${f}</span><span><b>${porForma[f].n}</b> · ${brl(porForma[f].v)}</span></div>`).join('');
   set('cob-pend', brl(soma(pend))); set('cob-pend-n', pend.length + ' sem baixa');
   set('cob-futuro', brl(soma(fut))); set('cob-futuro-n', fut.length + ' agendados');
   renderCobrancas();
