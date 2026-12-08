@@ -673,6 +673,7 @@ textarea.form-input{resize:vertical}
     <div id="g-btn"></div>
     <div id="login-msg" style="font-size:13px;color:var(--text-2);text-align:center">Carregando…</div>
     <div id="pin-error" style="display:none;color:var(--red);font-size:13px;text-align:center"></div>
+    <div id="login-diag" style="font-size:11px;color:var(--text-3);text-align:center;max-width:280px"></div>
   </div>
 </div>
 
@@ -1972,6 +1973,14 @@ async function iniciarLogin() {
   if (SESSAO) { esconderLogin(); initApp(); return; }
   try {
     const clientId = GOOGLE_CLIENT_ID;
+    // Diagnóstico: confere se o servidor já está com o código novo
+    fetch(API_URL + '?v=' + Date.now()).then(r => r.json()).then(j => {
+      const idServ = j && j.data && j.data.client_id;
+      const m = document.getElementById('login-diag');
+      if (m) m.textContent = idServ === GOOGLE_CLIENT_ID
+        ? 'Servidor: código novo ✓'
+        : 'Servidor: código ANTIGO — publique a nova versão no Apps Script (Implantar › Gerenciar implantações › lápis › Nova versão).';
+    }).catch(() => { const m = document.getElementById('login-diag'); if (m) m.textContent = 'Servidor: sem resposta.'; });
     await esperarGoogle();
     google.accounts.id.initialize({ client_id: clientId, callback: onGoogleCredential, auto_select: true, cancel_on_tap_outside: false });
     google.accounts.id.renderButton(document.getElementById('g-btn'), { theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill', locale: 'pt-BR', width: 260 });
