@@ -1708,7 +1708,7 @@ textarea.form-input{resize:vertical}
         </div>
         <div class="form-group">
           <label class="form-label">Horário</label>
-          <select id="modal-hora" class="form-input"><option selected>09:00</option><option>09:30</option><option>10:00</option><option>10:30</option><option>11:00</option><option>11:30</option><option>13:00</option><option>13:30</option><option>14:00</option><option>14:30</option><option>15:00</option><option>15:30</option><option>16:00</option><option>16:30</option><option>17:00</option><option>17:30</option><option>18:00</option><option>18:30</option><option>19:00</option><option>19:30</option></select>
+          <select id="modal-hora" class="form-input"><option selected>09:00</option><option>09:30</option><option>10:00</option><option>10:30</option><option>11:00</option><option>11:30</option><option value="12:00" disabled>12:00 — almoço (bloqueado)</option><option value="12:30" disabled>12:30 — almoço (bloqueado)</option><option>13:00</option><option>13:30</option><option>14:00</option><option>14:30</option><option>15:00</option><option>15:30</option><option>16:00</option><option>16:30</option><option>17:00</option><option>17:30</option><option>18:00</option><option>18:30</option><option>19:00</option><option>19:30</option></select>
         </div>
       </div>
       <div class="form-group">
@@ -2075,6 +2075,7 @@ function colorForNome(nome) {
 }
 
 const GRID_HORA_INI = 9, GRID_HORA_FIM = 19; // grade das 09:00 às 20:00
+const HORA_ALMOCO = 12; // 12:00–13:00 bloqueado
 
 async function loadAgendamentosSemana() {
   const seg = new Date(currentWeekStart);
@@ -2111,7 +2112,14 @@ function renderWeekGrid(appts, seg) {
   for (let h = GRID_HORA_INI; h <= GRID_HORA_FIM; h++) {
     const t = document.createElement('div'); t.className = 'wg-time'; t.textContent = String(h).padStart(2,'0') + ':00';
     grid.appendChild(t);
-    for (let d = 0; d < 6; d++) { const c = document.createElement('div'); c.className = 'wg-cell'; c.style.height = 'auto'; c.style.minHeight = '68px'; grid.appendChild(c); }
+    for (let d = 0; d < 6; d++) {
+      const c = document.createElement('div'); c.className = 'wg-cell'; c.style.height = 'auto'; c.style.minHeight = '68px';
+      if (h === HORA_ALMOCO) {
+        c.style.background = 'repeating-linear-gradient(45deg, var(--surface-2), var(--surface-2) 6px, transparent 6px, transparent 12px)';
+        c.innerHTML = '<div style="font-size:10px;color:var(--text-3);padding:4px">Almoço · bloqueado</div>';
+      }
+      grid.appendChild(c);
+    }
   }
   const cells = Array.from(grid.querySelectorAll('.wg-cell'));
   appts.forEach(a => {
@@ -2163,6 +2171,7 @@ async function saveAgendamento() {
   if (!clienteNome || !data || !hora || !servicoId) {
     showToast('⚠️ Preencha cliente, data, horário e serviço'); return;
   }
+  if (hora && parseInt(hora, 10) === HORA_ALMOCO) { showToast('⚠️ 12:00–13:00 é horário de almoço (bloqueado)'); return; }
   _salvando = true;
   showToast('⏳ Salvando…', 3000);
   try {
