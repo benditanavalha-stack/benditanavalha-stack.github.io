@@ -1852,7 +1852,7 @@ textarea.form-input{resize:vertical}
 </div>
 
 <!-- ══ Calendário (escolher data) ══ -->
-<div id="cal-overlay" onclick="if(event.target===this)fecharCalendario()">
+<div id="cal-overlay" onclick="if(event.target===this)calOk()">
   <div class="cal-box">
     <div class="cal-top"><div class="cal-top-l">DATA</div><div class="cal-top-d" id="cal-top-d"></div></div>
     <div class="cal-nav">
@@ -1862,7 +1862,7 @@ textarea.form-input{resize:vertical}
       <div><button class="cal-seta" onclick="calMudarMes(-1)" title="Mês anterior">‹</button><button class="cal-seta" onclick="calMudarMes(1)" title="Próximo mês">›</button></div>
     </div>
     <div id="cal-corpo"></div>
-    <div class="cal-acoes"><button onclick="calHoje()">HOJE</button><span style="flex:1"></span><button onclick="fecharCalendario()">CANCELAR</button><button onclick="calOk()">OK</button></div>
+    <div class="cal-acoes"><button onclick="calHoje()">HOJE</button><span style="flex:1"></span><button onclick="fecharCalendario(true)">CANCELAR</button><button onclick="calOk()">OK</button></div>
   </div>
 </div>
 <div id="baixa-overlay" style="display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.45);align-items:center;justify-content:center;padding:16px" onclick="if(event.target===this)fecharBaixa()">
@@ -3618,14 +3618,29 @@ function abrirCalendario() {
   calSel = new Date(viewAtual === 'week' ? (diaAtual >= currentWeekStart && diaAtual < new Date(currentWeekStart.getTime() + 7 * 864e5) ? diaAtual : currentWeekStart) : viewAtual === 'month' ? mesAtual : diaAtual);
   calSel.setHours(0, 0, 0, 0);
   calMes = new Date(calSel.getFullYear(), calSel.getMonth(), 1); calModoAnos = false;
+  calOriginal = { dia: new Date(diaAtual), semana: new Date(currentWeekStart), mes: new Date(mesAtual) };
   renderCalendario(); document.getElementById('cal-overlay').style.display = 'flex';
 }
-function fecharCalendario() { document.getElementById('cal-overlay').style.display = 'none'; }
+let calOriginal = null, calTimer = null;
+function fecharCalendario(cancelar) {
+  document.getElementById('cal-overlay').style.display = 'none';
+  if (cancelar && calOriginal) {   // volta para a data que estava antes de abrir
+    diaAtual = calOriginal.dia; currentWeekStart = calOriginal.semana; mesAtual = calOriginal.mes; calOriginal = null;
+    loadAgendamentosSemana();
+  }
+}
+// a agenda atrás do calendário acompanha o dia clicado
+function calAplicar() {
+  diaAtual = new Date(calSel);
+  currentWeekStart = getMonday(diaAtual);
+  mesAtual = new Date(diaAtual.getFullYear(), diaAtual.getMonth(), 1);
+  clearTimeout(calTimer); calTimer = setTimeout(loadAgendamentosSemana, 150);
+}
 function calMudarMes(d) { calModoAnos = false; calMes = new Date(calMes.getFullYear(), calMes.getMonth() + d, 1); renderCalendario(); }
 function calAlternarAnos() { calModoAnos = !calModoAnos; renderCalendario(); }
 function calAno(y) { calMes = new Date(y, calMes.getMonth(), 1); calModoAnos = false; renderCalendario(); }
-function calEscolher(y, m, d) { calSel = new Date(y, m, d); if (m !== calMes.getMonth()) calMes = new Date(y, m, 1); renderCalendario(); }
-function calHoje() { const h = new Date(); h.setHours(0, 0, 0, 0); calSel = h; calMes = new Date(h.getFullYear(), h.getMonth(), 1); calModoAnos = false; renderCalendario(); }
+function calEscolher(y, m, d) { calSel = new Date(y, m, d); if (m !== calMes.getMonth()) calMes = new Date(y, m, 1); renderCalendario(); calAplicar(); }
+function calHoje() { const h = new Date(); h.setHours(0, 0, 0, 0); calSel = h; calMes = new Date(h.getFullYear(), h.getMonth(), 1); calModoAnos = false; renderCalendario(); calAplicar(); }
 function renderCalendario() {
   document.getElementById('cal-top-d').textContent = String(calSel.getDate()).padStart(2, '0') + ' de ' + NOMES_MES[calSel.getMonth()] + (calSel.getFullYear() !== new Date().getFullYear() ? ' ' + calSel.getFullYear() : '');
   document.getElementById('cal-mes-t').textContent = NOMES_MES[calMes.getMonth()] + ' ' + calMes.getFullYear();
@@ -3647,14 +3662,12 @@ function renderCalendario() {
   corpo.innerHTML = h + '</div>';
 }
 function calOk() {
-  fecharCalendario();
-  diaAtual = new Date(calSel);
-  currentWeekStart = getMonday(diaAtual);
-  mesAtual = new Date(diaAtual.getFullYear(), diaAtual.getMonth(), 1);
+  calOriginal = null; fecharCalendario();
+  const mudou = !diaAtual || diaAtual.toDateString() !== calSel.toDateString();
+  if (mudou) { diaAtual = new Date(calSel); currentWeekStart = getMonday(diaAtual); mesAtual = new Date(diaAtual.getFullYear(), diaAtual.getMonth(), 1); clearTimeout(calTimer); loadAgendamentosSemana(); }
   if (viewAtual === 'day' && diaAtual.getDay() === 0) showToast('Domingo: barbearia fechada', 3000);
-  loadAgendamentosSemana();
 }
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('cal-overlay').style.display === 'flex') fecharCalendario(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('cal-overlay').style.display === 'flex') fecharCalendario(true); });
 function avisoV9(msg) { return /desconhecida/i.test(msg) ? 'Atualize o código no Apps Script (versão 9) e publique uma nova versão da implantação "Agenda".' : msg; }
 
 // ── Planos de assinatura dos clientes ──
