@@ -728,6 +728,30 @@ textarea.form-input{resize:vertical}
   #page-despesas .stats-row{ grid-template-columns:1fr 1fr !important; }
 }
 
+/* Calendário (escolher data) */
+.cal-btn{color:var(--orange)!important;border-color:rgba(238,98,21,.5)!important}
+#cal-overlay{display:none;position:fixed;inset:0;z-index:9200;background:rgba(0,0,0,.45);align-items:center;justify-content:center;padding:16px}
+.cal-box{background:var(--surface);color:var(--text);width:100%;max-width:340px;border-radius:6px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.cal-top{background:var(--orange);color:#fff;padding:14px 22px 16px}
+.cal-top-l{font-size:12px;font-weight:700;letter-spacing:.06em;opacity:.8}
+.cal-top-d{font-family:var(--font-display);font-size:24px;font-weight:700;margin-top:2px}
+.cal-nav{display:flex;justify-content:space-between;align-items:center;padding:14px 12px 6px 20px}
+.cal-mes-btn{background:none;border:none;color:var(--text);font-size:15px;font-weight:600;cursor:pointer;padding:4px 0;font-family:inherit}
+.cal-seta{background:none;border:none;color:var(--text-2);font-size:26px;line-height:1;width:38px;height:38px;border-radius:50%;cursor:pointer}
+.cal-seta:hover,.cal-d:hover{background:var(--surface-2)}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);padding:0 12px 6px;row-gap:2px}
+.cal-dn{text-align:center;font-size:12.5px;color:var(--text-2);padding:8px 0}
+.cal-d{width:40px;height:40px;margin:auto;border:none;background:none;border-radius:50%;font-size:14px;color:var(--text);cursor:pointer;font-family:inherit;font-variant-numeric:tabular-nums}
+.cal-d.fora{color:var(--text-3);opacity:.6}
+.cal-d.hoje{color:var(--orange);font-weight:800;box-shadow:inset 0 0 0 1.5px var(--orange)}
+.cal-d.sel{background:var(--orange);color:#fff;font-weight:700;box-shadow:none}
+.cal-d.dom{color:var(--text-3)}
+.cal-anos{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:6px 14px 10px;max-height:288px;overflow:auto}
+.cal-anos button{border:none;background:none;padding:10px 0;border-radius:20px;font-size:15px;color:var(--text);cursor:pointer;font-family:inherit}
+.cal-anos button.sel{background:var(--orange);color:#fff;font-weight:700}
+.cal-acoes{display:flex;gap:4px;padding:6px 10px 10px}
+.cal-acoes button{background:none;border:none;color:var(--orange);font-weight:700;font-size:14px;letter-spacing:.04em;padding:10px 12px;border-radius:4px;cursor:pointer;font-family:inherit}
+.cal-acoes button:hover{background:rgba(238,98,21,.1)}
 /* Performance */
 .pf-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .pf-box{padding:12px;background:var(--surface-2);border-radius:var(--r-sm);display:flex;align-items:center;gap:10px}
@@ -941,6 +965,9 @@ textarea.form-input{resize:vertical}
             <span class="week-label">9 – 14 de Novembro 2026</span>
             <button class="icon-btn">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9,18 15,12 9,6"/></svg>
+            </button>
+            <button class="icon-btn cal-btn" id="cal-btn" title="Escolher data no calendário" onclick="abrirCalendario()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><rect x="7" y="13" width="3" height="3" rx=".5" fill="currentColor" stroke="none"/></svg>
             </button>
           </div>
           <div style="display:flex;gap:8px;align-items:center">
@@ -1823,6 +1850,21 @@ textarea.form-input{resize:vertical}
     <div id="av-acoes" style="display:flex;gap:8px;flex-wrap:wrap"></div>
   </div>
 </div>
+
+<!-- ══ Calendário (escolher data) ══ -->
+<div id="cal-overlay" onclick="if(event.target===this)fecharCalendario()">
+  <div class="cal-box">
+    <div class="cal-top"><div class="cal-top-l">DATA</div><div class="cal-top-d" id="cal-top-d"></div></div>
+    <div class="cal-nav">
+      <div style="position:relative">
+        <button class="cal-mes-btn" onclick="calAlternarAnos()"><span id="cal-mes-t"></span> <span style="font-size:11px">▼</span></button>
+      </div>
+      <div><button class="cal-seta" onclick="calMudarMes(-1)" title="Mês anterior">‹</button><button class="cal-seta" onclick="calMudarMes(1)" title="Próximo mês">›</button></div>
+    </div>
+    <div id="cal-corpo"></div>
+    <div class="cal-acoes"><button onclick="calHoje()">HOJE</button><span style="flex:1"></span><button onclick="fecharCalendario()">CANCELAR</button><button onclick="calOk()">OK</button></div>
+  </div>
+</div>
 <div id="baixa-overlay" style="display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.45);align-items:center;justify-content:center;padding:16px" onclick="if(event.target===this)fecharBaixa()">
   <div style="background:var(--surface);border-radius:14px;padding:22px;width:100%;max-width:380px;box-shadow:0 10px 40px rgba(0,0,0,.3)">
     <div style="font-weight:700;font-size:17px;margin-bottom:4px">Dar baixa no pagamento</div>
@@ -2206,7 +2248,9 @@ const NOMES_DIA = ['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quin
 const hhmm = d => d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
 function setLabel(t) { const l = document.querySelector('.week-label'); if (l) l.textContent = t; }
 
+let _diaReq = 0;
 async function loadDia() {
+  const req = ++_diaReq;
   const ini = new Date(diaAtual); ini.setHours(0,0,0,0);
   if (lembDia.toDateString() !== ini.toDateString()) { lembDia = new Date(ini); carregarLembretes(); }
   const fim = new Date(ini); fim.setHours(23,59,59,999);
@@ -2215,6 +2259,8 @@ async function loadDia() {
   if (dv) dv.innerHTML = '<div style="padding:30px;text-align:center;color:var(--text-3)">Carregando…</div>';
   let data = [];
   try { data = await api('agendamentos', { de: ini.toISOString(), ate: fim.toISOString() }); } catch(e) { showToast('❌ ' + e.message, 6000); }
+  if (req !== _diaReq || viewAtual !== 'day') return;   // chegou resposta antiga: ignora
+  setLabel(ini.toLocaleDateString('pt-BR'));
   updateAgendaStats(data);
   const total = data.reduce((t,a) => t + Number(a.valor||0), 0);
   let html = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:6px">
@@ -3565,6 +3611,50 @@ async function carregarPerformance() {
     <td class="hide-sm">${pfHoras(r.oc)}</td><td style="color:var(--red);font-weight:700">${abertoUm ? pfHoras(r.vazio) : '–'}</td>
     <td><div style="display:flex;align-items:center;gap:8px"><div style="flex:1;min-width:60px;height:8px;border-radius:5px;background:var(--surface-2);overflow:hidden"><div style="height:100%;width:${r.pct.toFixed(1)}%;background:${r.pct >= 70 ? 'var(--green)' : r.pct >= 40 ? 'var(--orange)' : 'var(--red)'}"></div></div><span style="font-size:12px">${Math.round(r.pct)}%</span></div></td></tr>`).join('');
 }
+// ── Calendário para escolher a data da agenda ──
+let calSel = null, calMes = null, calModoAnos = false;
+const DIAS_CURTOS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+function abrirCalendario() {
+  calSel = new Date(viewAtual === 'week' ? (diaAtual >= currentWeekStart && diaAtual < new Date(currentWeekStart.getTime() + 7 * 864e5) ? diaAtual : currentWeekStart) : viewAtual === 'month' ? mesAtual : diaAtual);
+  calSel.setHours(0, 0, 0, 0);
+  calMes = new Date(calSel.getFullYear(), calSel.getMonth(), 1); calModoAnos = false;
+  renderCalendario(); document.getElementById('cal-overlay').style.display = 'flex';
+}
+function fecharCalendario() { document.getElementById('cal-overlay').style.display = 'none'; }
+function calMudarMes(d) { calModoAnos = false; calMes = new Date(calMes.getFullYear(), calMes.getMonth() + d, 1); renderCalendario(); }
+function calAlternarAnos() { calModoAnos = !calModoAnos; renderCalendario(); }
+function calAno(y) { calMes = new Date(y, calMes.getMonth(), 1); calModoAnos = false; renderCalendario(); }
+function calEscolher(y, m, d) { calSel = new Date(y, m, d); if (m !== calMes.getMonth()) calMes = new Date(y, m, 1); renderCalendario(); }
+function calHoje() { const h = new Date(); h.setHours(0, 0, 0, 0); calSel = h; calMes = new Date(h.getFullYear(), h.getMonth(), 1); calModoAnos = false; renderCalendario(); }
+function renderCalendario() {
+  document.getElementById('cal-top-d').textContent = String(calSel.getDate()).padStart(2, '0') + ' de ' + NOMES_MES[calSel.getMonth()] + (calSel.getFullYear() !== new Date().getFullYear() ? ' ' + calSel.getFullYear() : '');
+  document.getElementById('cal-mes-t').textContent = NOMES_MES[calMes.getMonth()] + ' ' + calMes.getFullYear();
+  const corpo = document.getElementById('cal-corpo');
+  if (calModoAnos) {
+    let h = '<div class="cal-anos">';
+    for (let y = new Date().getFullYear() + 2; y >= 2016; y--) h += `<button class="${y === calMes.getFullYear() ? 'sel' : ''}" onclick="calAno(${y})">${y}</button>`;
+    corpo.innerHTML = h + '</div>';
+    const s = corpo.querySelector('.sel'); if (s) s.scrollIntoView({ block: 'center' });
+    return;
+  }
+  const hoje = new Date().toDateString();
+  let h = '<div class="cal-grid">' + DIAS_CURTOS.map(d => `<div class="cal-dn">${d}</div>`).join('');
+  const d = new Date(calMes); d.setDate(1 - calMes.getDay());
+  for (let i = 0; i < 42; i++, d.setDate(d.getDate() + 1)) {
+    const cls = ['cal-d', d.getMonth() !== calMes.getMonth() ? 'fora' : '', d.toDateString() === hoje ? 'hoje' : '', d.toDateString() === calSel.toDateString() ? 'sel' : '', d.getDay() === 0 ? 'dom' : ''].join(' ');
+    h += `<button class="${cls}" onclick="calEscolher(${d.getFullYear()},${d.getMonth()},${d.getDate()})" ondblclick="calOk()">${d.getDate()}</button>`;
+  }
+  corpo.innerHTML = h + '</div>';
+}
+function calOk() {
+  fecharCalendario();
+  diaAtual = new Date(calSel);
+  currentWeekStart = getMonday(diaAtual);
+  mesAtual = new Date(diaAtual.getFullYear(), diaAtual.getMonth(), 1);
+  if (viewAtual === 'day' && diaAtual.getDay() === 0) showToast('Domingo: barbearia fechada', 3000);
+  loadAgendamentosSemana();
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('cal-overlay').style.display === 'flex') fecharCalendario(); });
 function avisoV9(msg) { return /desconhecida/i.test(msg) ? 'Atualize o código no Apps Script (versão 9) e publique uma nova versão da implantação "Agenda".' : msg; }
 
 // ── Planos de assinatura dos clientes ──
