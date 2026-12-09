@@ -642,6 +642,14 @@ textarea.form-input{resize:vertical}
 #week-grid .appt-svc{font-size:11.4px}
 #week-grid .appt-time{font-size:10.8px}
 #week-grid .wg-almoco{font-size:12px !important}
+/* +50% nos cartões e no almoço (computador e tablet deitado; no celular as colunas são estreitas) */
+@media (min-width:901px){
+#week-grid .appt{font-size:19.8px;padding:4px 8px}
+#week-grid .appt-name{line-height:1.15}
+#week-grid .appt-svc{font-size:17.1px;line-height:1.2}
+#week-grid .appt-time{font-size:16.2px;line-height:1.15}
+#week-grid .wg-almoco{font-size:18px !important}
+}
 .mv-grid{display:grid;grid-template-columns:repeat(6,1fr);background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden}
 .mv-head{padding:8px;text-align:center;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text-3);background:var(--surface-2);border-bottom:1px solid var(--border)}
 .mv-cell{min-height:110px;padding:6px;border-left:1px solid var(--border-2);border-bottom:1px solid var(--border-2);cursor:pointer;overflow:hidden}
