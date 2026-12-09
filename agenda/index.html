@@ -318,7 +318,7 @@ body{
 /* Week columns */
 .week-grid{
   display:grid;
-  grid-template-columns:52px repeat(6,1fr);
+  grid-template-columns:52px repeat(7,1fr);
   background:var(--surface);
   border:1px solid var(--border);
   border-radius:var(--r-lg);
@@ -662,7 +662,7 @@ textarea.form-input{resize:vertical}
 #week-grid .appt-time{font-size:16.2px;line-height:1.15}
 #week-grid .wg-almoco{font-size:18px !important}
 }
-.mv-grid{display:grid;grid-template-columns:repeat(6,1fr);background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden}
+.mv-grid{display:grid;grid-template-columns:repeat(7,1fr);background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden}
 .mv-head{padding:8px;text-align:center;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text-3);background:var(--surface-2);border-bottom:1px solid var(--border)}
 .mv-cell{min-height:110px;padding:6px;border-left:1px solid var(--border-2);border-bottom:1px solid var(--border-2);cursor:pointer;overflow:hidden}
 .mv-cell:hover{background:var(--surface-2)}
@@ -989,6 +989,7 @@ textarea.form-input{resize:vertical}
           <div class="wg-day-header"><div class="wg-dname">Qui</div><div class="wg-dnum">12</div></div>
           <div class="wg-day-header"><div class="wg-dname">Sex</div><div class="wg-dnum">13</div></div>
           <div class="wg-day-header"><div class="wg-dname">Sáb</div><div class="wg-dnum">14</div></div>
+          <div class="wg-day-header wg-dom"><div class="wg-dname">Dom</div><div class="wg-dnum">15</div></div>
           <!-- 08:00 -->
           <div class="wg-time">08:00</div>
           <div class="wg-cell"></div><div class="wg-cell"></div><div class="wg-cell"></div><div class="wg-cell"></div><div class="wg-cell"></div><div class="wg-cell"></div>
@@ -2233,7 +2234,7 @@ async function loadAgendamentosSemana() {
   if (viewAtual === 'day') return loadDia();
   if (viewAtual === 'month') return loadMes();
   const seg = new Date(currentWeekStart);
-  const sab = new Date(seg); sab.setDate(seg.getDate() + 5); sab.setHours(23,59,59,999);
+  const sab = new Date(seg); sab.setDate(seg.getDate() + 6); sab.setHours(23,59,59,999);
   let data = [];
   try {
     data = await api('agendamentos', { de: seg.toISOString(), ate: sab.toISOString() });
@@ -2296,10 +2297,9 @@ async function loadMes() {
   updateAgendaStats(data);
   const porDia = {};
   data.forEach(a => { const d = new Date(a.data_hora); const k = d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate(); (porDia[k] = porDia[k] || []).push(a); });
-  let html = '<div class="mv-grid">' + ['Seg','Ter','Qua','Qui','Sex','Sáb'].map(n => `<div class="mv-head">${n}</div>`).join('');
+  let html = '<div class="mv-grid">' + ['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'].map(n => `<div class="mv-head">${n}</div>`).join('');
   const hoje = new Date().toDateString();
   for (let d = getMonday(ini); d <= fim || d.getDay() !== 1; d.setDate(d.getDate() + 1)) {
-    if (d.getDay() === 0) continue; // domingo fechado
     if (d > fim && d.getDay() === 1) break;
     const k = d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate();
     const l = porDia[k] || [];
@@ -2322,7 +2322,7 @@ function abrirDia(y, m, d) {
 function renderWeekGrid(appts, seg) {
   const grid = document.getElementById('week-grid');
   if (!grid) return;
-  const fim = new Date(seg); fim.setDate(seg.getDate() + 5);
+  const fim = new Date(seg); fim.setDate(seg.getDate() + 6);
   const meses = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
   const label = document.querySelector('.week-label');
   if (label) {
@@ -2331,7 +2331,7 @@ function renderWeekGrid(appts, seg) {
       : `${seg.getDate()} ${meses[seg.getMonth()]} – ${fim.getDate()} ${meses[fim.getMonth()]} ${seg.getFullYear()}`;
   }
   const headers = grid.querySelectorAll('.wg-day-header');
-  const dnames = ['Seg','Ter','Qua','Qui','Sex','Sáb'];
+  const dnames = ['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
   headers.forEach((h, i) => {
     const d = new Date(seg); d.setDate(seg.getDate() + i);
     const doDia = appts.filter(a => new Date(a.data_hora).toDateString() === d.toDateString());
@@ -2347,7 +2347,7 @@ function renderWeekGrid(appts, seg) {
   for (let h = GRID_HORA_INI; h <= GRID_HORA_FIM; h++) {
     const t = document.createElement('div'); t.className = 'wg-time'; t.textContent = String(h).padStart(2,'0') + ':00';
     grid.appendChild(t);
-    for (let d = 0; d < 6; d++) {
+    for (let d = 0; d < 7; d++) {
       const c = document.createElement('div'); c.className = 'wg-cell';
       if (h === HORA_ALMOCO) {
         c.style.background = 'repeating-linear-gradient(45deg, var(--surface-2), var(--surface-2) 6px, transparent 6px, transparent 12px)';
@@ -2360,10 +2360,9 @@ function renderWeekGrid(appts, seg) {
   appts.forEach(a => {
     const dt = new Date(a.data_hora);
     const dayIdx = (dt.getDay() + 6) % 7;
-    if (dayIdx > 5) return;
     const rowIdx = dt.getHours() - GRID_HORA_INI;
     if (rowIdx < 0 || rowIdx > GRID_HORA_FIM - GRID_HORA_INI) return;
-    const cell0 = cells[rowIdx * 6 + dayIdx];
+    const cell0 = cells[rowIdx * 7 + dayIdx];
     if (!cell0) return;
     const cell = cell0.querySelectorAll('.wg-slot')[dt.getMinutes() < 30 ? 0 : 1] || cell0;
     const nome = a.cliente_nome || 'Cliente';
@@ -2392,7 +2391,6 @@ document.querySelectorAll('.week-nav .icon-btn').forEach((btn, i) => {
     const passo = i === 0 ? -1 : 1;
     if (viewAtual === 'day') {
       diaAtual.setDate(diaAtual.getDate() + passo);
-      if (diaAtual.getDay() === 0) diaAtual.setDate(diaAtual.getDate() + passo); // pula domingo
       currentWeekStart = getMonday(diaAtual);
     } else if (viewAtual === 'month') {
       mesAtual = new Date(mesAtual.getFullYear(), mesAtual.getMonth() + passo, 1);
@@ -2957,7 +2955,7 @@ let lembDia = (function(){ const d = new Date(); d.setHours(0,0,0,0); return d; 
 function lembMudar(delta) {
   if (delta === 'hoje') { lembDia = new Date(); lembDia.setHours(0,0,0,0); }
   else if (delta === 'amanha') { lembDia = new Date(); lembDia.setHours(0,0,0,0); lembDia.setDate(lembDia.getDate() + 1); }
-  else { lembDia.setDate(lembDia.getDate() + delta); if (lembDia.getDay() === 0) lembDia.setDate(lembDia.getDate() + delta); }
+  else { lembDia.setDate(lembDia.getDate() + delta); }
   lembretesAberto = true;
   carregarLembretes();
 }
@@ -3665,7 +3663,6 @@ function calOk() {
   calOriginal = null; fecharCalendario();
   const mudou = !diaAtual || diaAtual.toDateString() !== calSel.toDateString();
   if (mudou) { diaAtual = new Date(calSel); currentWeekStart = getMonday(diaAtual); mesAtual = new Date(diaAtual.getFullYear(), diaAtual.getMonth(), 1); clearTimeout(calTimer); loadAgendamentosSemana(); }
-  if (viewAtual === 'day' && diaAtual.getDay() === 0) showToast('Domingo: barbearia fechada', 3000);
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('cal-overlay').style.display === 'flex') fecharCalendario(true); });
 function avisoV9(msg) { return /desconhecida/i.test(msg) ? 'Atualize o código no Apps Script (versão 9) e publique uma nova versão da implantação "Agenda".' : msg; }
