@@ -952,7 +952,7 @@ textarea.form-input{resize:vertical}
         <div class="page-header">
           <div class="search-wrap">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input type="text" placeholder="Buscar por nome ou e-mail…">
+            <input type="text" id="busca-cliente" placeholder="Buscar por nome ou telefone…" autocomplete="off">
           </div>
           <div style="display:flex;gap:8px">
             <button class="btn btn-ghost" onclick="document.getElementById('import-xls-input').click()">
@@ -1873,20 +1873,7 @@ function bnActive(el) {
   el.classList.add('active');
 }
 
-// Client search filter
-(function(){
-  const inp = document.querySelector('#page-clientes .search-wrap input');
-  if (!inp) return;
-  inp.addEventListener('input', function() {
-    const q = this.value.toLowerCase().trim();
-    document.querySelectorAll('#page-clientes tbody tr').forEach(tr => {
-      const name = tr.querySelector('.client-name');
-      const email = tr.querySelector('.client-email');
-      const text = ((name ? name.textContent : '') + ' ' + (email ? email.textContent : '')).toLowerCase();
-      tr.style.display = !q || text.includes(q) ? '' : 'none';
-    });
-  });
-})();
+// Client search filter: ver setupClienteSearch()
 
 // Init topbar
 document.getElementById('topbar-action').innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Novo Agendamento';
@@ -2068,7 +2055,8 @@ async function carregarDados() {
     servicosDB.map(s => `<option value="${esc(s.id)}">${esc(s.nome)} — R$${Number(s.preco).toFixed(2).replace('.',',')} · ${esc(s.duracao_min)}min</option>`).join('');
   const selP = document.getElementById('modal-profissional');
   if (selP) selP.innerHTML = profissionaisDB.map(p => `<option value="${esc(p.id)}">${esc(p.nome)}</option>`).join('');
-  renderClientesTable(clientesDB);
+  const bq = document.getElementById('busca-cliente');
+  renderClientesTable(bq && bq.value ? buscarClientes(bq.value) : clientesDB, bq && bq.value);
   const dl = document.getElementById('cl-list');
   if (dl) dl.innerHTML = clientesDB.map(c => `<option value="${esc(c.nome)}">`).join('');
 }
@@ -2294,16 +2282,21 @@ async function saveAgendamento() {
 
 // ── Clientes ──
 const AVATAR_COLORS = ['#EE6215','#2D6ED4','#28A060','#7040C8','#0891B2','#D45510'];
-function renderClientesTable(list) {
+const LIMITE_LISTA = 150;
+function renderClientesTable(list, busca) {
   const tbody = document.getElementById('clientes-tbody');
   if (!tbody) return;
   const counter = document.getElementById('clientes-count');
-  if (counter) counter.textContent = list.length + (list.length === 1 ? ' cliente' : ' clientes');
+  const total = list.length;
+  if (counter) counter.textContent = (busca ? total + (total === 1 ? ' cliente encontrado' : ' clientes encontrados') : total + (total === 1 ? ' cliente' : ' clientes'))
+    + (total > LIMITE_LISTA ? ' · mostrando os primeiros ' + LIMITE_LISTA + ' (digite para filtrar)' : '');
   if (!list.length) {
-    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:40px;color:var(--text-3)">Nenhum cliente cadastrado ainda.<br><small>Use o botão Importar para trazer sua base, ou crie o primeiro agendamento.</small></td></tr>';
+    tbody.innerHTML = busca
+      ? '<tr><td colspan="6" style="text-align:center;padding:40px;color:var(--text-3)">Nenhum cliente encontrado para "' + esc(busca) + '".</td></tr>'
+      : '<tr><td colspan="6" style="text-align:center;padding:40px;color:var(--text-3)">Nenhum cliente cadastrado ainda.<br><small>Use o botão Importar para trazer sua base, ou crie o primeiro agendamento.</small></td></tr>';
     return;
   }
-  tbody.innerHTML = list.map((c, i) => {
+  tbody.innerHTML = list.slice(0, LIMITE_LISTA).map((c, i) => {
     const initial = (c.nome || '?')[0].toUpperCase();
     const color = AVATAR_COLORS[i % AVATAR_COLORS.length];
     const tel = c.telefone ? c.telefone.replace(/(\d{2})(\d{4,5})(\d{4})/, '($1) $2-$3') : '—';
@@ -2325,18 +2318,32 @@ function verCliente(id) {
 }
 
 let _buscaPronta = false;
+const semAcento = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+function buscarClientes(q) {
+  const n = semAcento(q), dig = String(q || '').replace(/\D/g, '');
+  if (!n) return clientesDB;
+  const res = [];
+  clientesDB.forEach(c => {
+    const nome = semAcento(c.nome);
+    let pont = -1;
+    if (nome.startsWith(n)) pont = 0;                                   // começa com o que foi digitado
+    else if (nome.split(/\s+/).some(p => p.startsWith(n))) pont = 1;   // alguma palavra começa
+    else if (nome.includes(n)) pont = 2;                                // aparece no meio
+    else if (dig.length >= 3 && String(c.telefone || '').includes(dig)) pont = 3; // telefone
+    else if (c.email && semAcento(c.email).includes(n)) pont = 4;
+    if (pont >= 0) res.push([pont, c]);
+  });
+  res.sort((x, y) => x[0] - y[0] || semAcento(x[1].nome).localeCompare(semAcento(y[1].nome)));
+  return res.map(r => r[1]);
+}
 function setupClienteSearch() {
   if (_buscaPronta) return;
-  const inp = document.querySelector('#page-clientes .search-wrap input');
+  const inp = document.getElementById('busca-cliente') || document.querySelector('#page-clientes .search-wrap input');
   if (!inp) return;
   _buscaPronta = true;
-  inp.addEventListener('input', function() {
-    const q = this.value.toLowerCase().trim();
-    const filtered = !q ? clientesDB : clientesDB.filter(c =>
-      c.nome?.toLowerCase().includes(q) || c.email?.toLowerCase().includes(q) || c.telefone?.includes(q)
-    );
-    renderClientesTable(filtered);
-  });
+  inp.addEventListener('mouseenter', () => inp.focus());
+  inp.addEventListener('input', function() { renderClientesTable(buscarClientes(this.value), this.value); });
+  inp.addEventListener('keydown', function(e) { if (e.key === 'Escape') { this.value = ''; renderClientesTable(clientesDB); } });
 }
 
 // ── Importar Clientes (XLS/XLSX/CSV) ──
