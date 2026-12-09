@@ -708,6 +708,13 @@ textarea.form-input{resize:vertical}
   #page-despesas .stats-row{ grid-template-columns:1fr 1fr !important; }
 }
 
+/* Performance */
+.pf-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.pf-box{padding:12px;background:var(--surface-2);border-radius:var(--r-sm);display:flex;align-items:center;gap:10px}
+.pf-num{font-family:var(--font-display);font-size:20px;font-weight:700;color:var(--text)}
+.pf-lab{font-size:12px;color:var(--text-2)}
+.pf-vazia{margin-top:10px;padding:14px;background:var(--surface-2);border-radius:var(--r-sm);border:1px dashed rgba(220,64,64,.45)}
+@media (max-width:900px){.pf-grid{grid-template-columns:1fr}}
 /* Resumo financeiro */
 .fin-formas{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
 @media (max-width:900px){.fin-formas{grid-template-columns:repeat(3,1fr)}}
@@ -1246,53 +1253,52 @@ textarea.form-input{resize:vertical}
       <!-- ══ PERFORMANCE ══ -->
       <div class="page" id="page-performance">
         <div class="tab-bar">
-          <div class="tab active" onclick="switchTab(this)">Empresa</div>
-          <div class="tab" onclick="switchTab(this)">Profissionais</div>
+          <div class="tab active" data-v="empresa" onclick="pfAba('empresa')">Empresa</div>
+          <div class="tab" data-v="prof" onclick="pfAba('prof')">Profissionais</div>
         </div>
         <div class="period-bar">
-          <button class="period-btn active" onclick="setPeriod(this)">Mês Atual</button>
-          <button class="period-btn" onclick="setPeriod(this)">Semana Atual</button>
-          <button class="period-btn" onclick="setPeriod(this)">Hoje</button>
-          <button class="period-btn" onclick="setPeriod(this)">Mês Passado</button>
+          <button class="period-btn active" data-p="mes" onclick="pfPeriodo('mes')">Mês Atual</button>
+          <button class="period-btn" data-p="semana" onclick="pfPeriodo('semana')">Semana Atual</button>
+          <button class="period-btn" data-p="hoje" onclick="pfPeriodo('hoje')">Hoje</button>
+          <button class="period-btn" data-p="mesant" onclick="pfPeriodo('mesant')">Mês Passado</button>
         </div>
-        <div style="font-size:11px;color:var(--text-3);margin-bottom:16px">01/11/2026 → 08/11/2026</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <div id="pf-datas" style="font-size:12px;color:var(--text-2);margin-bottom:16px"></div>
+        <div id="pf-empresa" class="pf-grid">
           <div class="chart-card">
             <div class="chart-title" style="margin-bottom:16px">Balanço financeiro</div>
-            <div style="display:flex;gap:20px;margin-bottom:20px;flex-wrap:wrap">
-              <div><div style="font-size:11px;color:var(--text-3);margin-bottom:3px">Receita</div><div style="font-family:var(--font-display);font-size:20px;font-weight:700;color:var(--green)">R$ 660</div></div>
-              <div><div style="font-size:11px;color:var(--text-3);margin-bottom:3px">Despesa</div><div style="font-family:var(--font-display);font-size:20px;font-weight:700;color:var(--text-3)">R$ 0</div></div>
-              <div><div style="font-size:11px;color:var(--text-3);margin-bottom:3px">Lucro</div><div style="font-family:var(--font-display);font-size:20px;font-weight:700;color:var(--orange)">R$ 660</div></div>
+            <div style="display:flex;gap:24px;margin-bottom:20px;flex-wrap:wrap">
+              <div><div style="font-size:12px;color:var(--text-2);margin-bottom:3px">Receita</div><div id="pf-rec" style="font-family:var(--font-display);font-size:22px;font-weight:700;color:var(--green)">–</div></div>
+              <div><div style="font-size:12px;color:var(--text-2);margin-bottom:3px">Despesa</div><div id="pf-desp" style="font-family:var(--font-display);font-size:22px;font-weight:700;color:var(--text-2)">–</div></div>
+              <div><div style="font-size:12px;color:var(--text-2);margin-bottom:3px">Lucro</div><div id="pf-luc" style="font-family:var(--font-display);font-size:22px;font-weight:700;color:var(--orange)">–</div></div>
             </div>
-            <div style="display:flex;align-items:flex-end;gap:4px;height:60px">
-              <div style="flex:1;background:var(--green);opacity:.8;border-radius:4px 4px 0 0;height:100%"></div>
-              <div style="flex:1;background:var(--border);border-radius:4px 4px 0 0;height:4px"></div>
-              <div style="flex:1;background:var(--orange);opacity:.8;border-radius:4px 4px 0 0;height:100%"></div>
-            </div>
-            <div style="display:flex;gap:4px;margin-top:4px"><div style="flex:1;text-align:center;font-size:9px;color:var(--text-3)">Receita</div><div style="flex:1;text-align:center;font-size:9px;color:var(--text-3)">Despesa</div><div style="flex:1;text-align:center;font-size:9px;color:var(--text-3)">Lucro</div></div>
+            <div id="pf-barras" style="display:flex;align-items:flex-end;gap:6px;height:70px"></div>
+            <div style="display:flex;gap:6px;margin-top:4px;font-size:12px;color:var(--text-2);text-align:center"><div style="flex:1">Receita</div><div style="flex:1">Despesa</div><div style="flex:1">Lucro</div></div>
           </div>
           <div class="chart-card">
             <div class="chart-title" style="margin-bottom:14px">Esforço do período</div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-              <div style="padding:12px;background:var(--surface-2);border-radius:var(--r-sm);display:flex;align-items:center;gap:10px">
-                <span style="font-size:18px">📅</span>
-                <div><div style="font-family:var(--font-display);font-size:20px;font-weight:700;color:var(--text)">8</div><div style="font-size:10px;color:var(--text-3)">dias</div></div>
+              <div class="pf-box"><span style="font-size:18px">📅</span><div><div class="pf-num" id="pf-dias">–</div><div class="pf-lab" id="pf-dias-l">dias trabalhados</div></div></div>
+              <div class="pf-box"><span style="font-size:18px">✂️</span><div><div class="pf-num" id="pf-atend">–</div><div class="pf-lab" id="pf-atend-l">atendimentos</div></div></div>
+              <div class="pf-box"><span style="font-size:18px">👤</span><div><div class="pf-num" id="pf-cli">–</div><div class="pf-lab" id="pf-cli-l">clientes</div></div></div>
+              <div class="pf-box"><span style="font-size:18px">⏱️</span><div><div class="pf-num" id="pf-horas">–</div><div class="pf-lab" id="pf-horas-l">atendidas</div></div></div>
+            </div>
+            <div class="pf-vazia">
+              <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap">
+                <div><span style="font-size:18px">💺</span> <b>Cadeira vazia</b></div>
+                <div><span id="pf-vazia" style="font-family:var(--font-display);font-size:22px;font-weight:700;color:var(--red)">–</span></div>
               </div>
-              <div style="padding:12px;background:var(--surface-2);border-radius:var(--r-sm);display:flex;align-items:center;gap:10px">
-                <span style="font-size:18px">✂️</span>
-                <div><div style="font-family:var(--font-display);font-size:20px;font-weight:700;color:var(--text)">36</div><div style="font-size:10px;color:var(--text-3)">atendimentos</div></div>
-              </div>
-              <div style="padding:12px;background:var(--surface-2);border-radius:var(--r-sm);display:flex;align-items:center;gap:10px">
-                <span style="font-size:18px">👤</span>
-                <div><div style="font-family:var(--font-display);font-size:20px;font-weight:700;color:var(--text)">25</div><div style="font-size:10px;color:var(--text-3)">clientes</div></div>
-              </div>
-              <div style="padding:12px;background:var(--surface-2);border-radius:var(--r-sm);display:flex;align-items:center;gap:10px">
-                <span style="font-size:18px">⏱️</span>
-                <div><div style="font-family:var(--font-display);font-size:20px;font-weight:700;color:var(--text)">21h</div><div style="font-size:10px;color:var(--text-3)">atendidas</div></div>
-              </div>
+              <div style="height:10px;border-radius:6px;background:var(--surface);overflow:hidden;margin:10px 0 6px;border:1px solid var(--border-2)"><div id="pf-ocup-bar" style="height:100%;width:0;background:var(--green)"></div></div>
+              <div id="pf-vazia-sub" style="font-size:12px;color:var(--text-2)"></div>
             </div>
           </div>
         </div>
+        <div id="pf-prof" style="display:none">
+          <div class="table-wrap"><table>
+            <thead><tr><th>Profissional</th><th>Atend.</th><th>Receita</th><th class="hide-sm">Horas atendidas</th><th>Cadeira vazia</th><th>Ocupação</th></tr></thead>
+            <tbody id="pf-tbody"></tbody>
+          </table></div>
+        </div>
+        <div style="font-size:12px;color:var(--text-3);margin-top:12px">Cadeira vazia = horário de funcionamento (seg a sáb, 09:00–20:00, sem o almoço 12:00–13:00) menos o tempo dos atendimentos realizados, por cadeira (profissional ativo). No período atual conta só até agora.</div>
       </div>
 
       <!-- ══ DESPESAS ══ -->
@@ -1856,6 +1862,7 @@ function nav(key, el) {
     if (cfg.page === 'planos' && typeof carregarPlanos === 'function' && SESSAO) carregarPlanos();
     if (cfg.page === 'melhores' && typeof carregarMelhores === 'function' && SESSAO) carregarMelhores();
     if (cfg.page === 'financeiro' && typeof carregarFinanceiro === 'function' && SESSAO) carregarFinanceiro();
+    if (cfg.page === 'performance' && typeof carregarPerformance === 'function' && SESSAO) carregarPerformance();
   } else {
     document.getElementById('topbar-title').textContent = key;
     document.getElementById('page-placeholder').classList.add('active');
@@ -3413,6 +3420,89 @@ function exportarClientes() {
   const csv = '\ufeff' + linhas.map(x => x.map(v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"').join(';')).join('\r\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
   a.download = 'clientes.csv'; a.click(); showToast('✓ ' + l.length + ' clientes exportados');
+}
+// ── Performance (com cadeira vazia) ──
+const EXPED_INI = 9, EXPED_FIM = 20;   // horário de funcionamento
+let pfPer = 'mes', pfAbaAtual = 'empresa', pfAgs = [], pfDesp = [], pfPl = [];
+function pfAba(v) { pfAbaAtual = v; document.querySelectorAll('#page-performance .tab').forEach(t => t.classList.toggle('active', t.dataset.v === v));
+  document.getElementById('pf-empresa').style.display = v === 'empresa' ? '' : 'none'; document.getElementById('pf-prof').style.display = v === 'prof' ? '' : 'none'; }
+function pfPeriodo(p) { pfPer = p; document.querySelectorAll('#page-performance .period-btn').forEach(b => b.classList.toggle('active', b.dataset.p === p)); carregarPerformance(); }
+function pfIntervalo() {
+  const h = new Date(), y = h.getFullYear(), m = h.getMonth(), d = h.getDate();
+  if (pfPer === 'hoje') return [new Date(y, m, d), new Date(y, m, d + 1)];
+  if (pfPer === 'semana') { const dw = (h.getDay() + 6) % 7; return [new Date(y, m, d - dw), new Date(y, m, d - dw + 7)]; }
+  if (pfPer === 'mesant') return [new Date(y, m - 1, 1), new Date(y, m, 1)];
+  return [new Date(y, m, 1), new Date(y, m + 1, 1)];
+}
+// minutos de funcionamento entre ini e fim (seg–sáb, sem almoço)
+function pfMinAbertos(ini, fim) {
+  let tot = 0; const d = new Date(ini.getFullYear(), ini.getMonth(), ini.getDate());
+  while (d < fim) {
+    if (d.getDay() !== 0) [[EXPED_INI, HORA_ALMOCO], [HORA_ALMOCO + 1, EXPED_FIM]].forEach(([a, b]) => {
+      const s0 = Math.max(new Date(d.getFullYear(), d.getMonth(), d.getDate(), a).getTime(), ini.getTime());
+      const s1 = Math.min(new Date(d.getFullYear(), d.getMonth(), d.getDate(), b).getTime(), fim.getTime());
+      if (s1 > s0) tot += (s1 - s0) / 60000;
+    });
+    d.setDate(d.getDate() + 1);
+  }
+  return tot;
+}
+function pfDuracao(a) {
+  if (a.duracao_min) return Number(a.duracao_min);
+  const sv = servicosDB.find(s => s.id === a.servico_id) || servicosDB.find(s => s.nome === a.servico_nome);
+  return sv ? Number(sv.duracao_min) || 30 : 30;
+}
+// minutos ocupados (sem contar sobreposição) dentro do horário de funcionamento
+function pfMinOcupados(lista, ini, fim) {
+  const iv = lista.map(a => { const s = new Date(a.data_hora).getTime(); return [s, s + pfDuracao(a) * 60000]; }).sort((x, y) => x[0] - y[0]);
+  let tot = 0, cur = null;
+  const fecha = () => { if (cur) tot += pfMinAbertos(new Date(Math.max(cur[0], ini.getTime())), new Date(Math.min(cur[1], fim.getTime()))); };
+  iv.forEach(x => { if (cur && x[0] <= cur[1]) cur[1] = Math.max(cur[1], x[1]); else { fecha(); cur = x.slice(); } });
+  fecha(); return tot;
+}
+const pfHoras = min => { min = Math.round(min); const h = Math.floor(min / 60), m = min % 60; return h + 'h' + (m ? String(m).padStart(2, '0') : ''); };
+async function carregarPerformance() {
+  const [ini, fimP] = pfIntervalo(), fim = new Date(Math.min(fimP.getTime(), Date.now()));
+  document.getElementById('pf-datas').textContent = ini.toLocaleDateString('pt-BR') + ' → ' + new Date(fimP.getTime() - 1).toLocaleDateString('pt-BR') + (fimP > new Date() ? ' (até agora)' : '');
+  try {
+    [pfAgs, pfDesp, pfPl] = await Promise.all([api('agendamentos', { de: ini.toISOString(), ate: fimP.toISOString() }),
+      api('despesas', { de: ini.toISOString(), ate: fimP.toISOString() }).catch(() => []), api('pagamentosPlanos', { de: ini.toISOString(), ate: fimP.toISOString() }).catch(() => [])]);
+  } catch(e) { showToast('❌ ' + e.message, 8000); pfAgs = []; }
+  const dentro = (v) => { const t = new Date(v).getTime(); return t >= ini.getTime() && t < fimP.getTime(); };
+  pfAgs = pfAgs.filter(a => dentro(a.data_hora)); pfDesp = pfDesp.filter(d => dentro(d.data)); pfPl = pfPl.filter(p => dentro(p.data));
+  const feitos = pfAgs.filter(a => { const s = situacao(a); return (s === 'pago' || s === 'pendente') && new Date(a.data_hora) < fim; });
+  const rec = pfAgs.filter(a => situacao(a) === 'pago').reduce((t, a) => t + Number(a.valor || 0), 0) + pfPl.reduce((t, p) => t + Number(p.valor || 0), 0);
+  const desp = pfDesp.reduce((t, d) => t + Number(d.valor || 0), 0);
+  const set = (id, v) => document.getElementById(id).textContent = v;
+  set('pf-rec', brl(rec)); set('pf-desp', brl(desp)); set('pf-luc', brl(rec - desp));
+  const mx = Math.max(1, rec, desp), hb = v => Math.max(3, Math.abs(v) / mx * 100);
+  document.getElementById('pf-barras').innerHTML = [[rec, 'var(--green)'], [desp, '#8A8580'], [rec - desp, rec - desp >= 0 ? 'var(--orange)' : 'var(--red)']]
+    .map(([v, c]) => `<div style="flex:1;background:${c};border-radius:4px 4px 0 0;height:${hb(v)}%" title="${brl(v)}"></div>`).join('');
+  // esforço
+  const diasTrab = new Set(feitos.map(a => new Date(a.data_hora).toDateString())).size;
+  const diasAbertos = (() => { let n = 0; const d = new Date(ini); while (d < fim) { if (d.getDay() !== 0) n++; d.setDate(d.getDate() + 1); } return n; })();
+  const clientes = new Set(feitos.map(a => a.cliente_id || a.cliente_nome)).size;
+  const porProf = {};
+  feitos.forEach(a => { const k = a.profissional_id || ('n:' + (a.profissional_nome || '')); (porProf[k] = porProf[k] || []).push(a); });
+  const ocupado = Object.values(porProf).reduce((t, l) => t + pfMinOcupados(l, ini, fim), 0);
+  const cadeiras = Math.max(1, profissionaisDB.length);
+  const aberto = pfMinAbertos(ini, fim) * cadeiras, vazio = Math.max(0, aberto - ocupado), ocup = aberto ? Math.min(100, ocupado / aberto * 100) : 0;
+  set('pf-dias', diasTrab); set('pf-dias-l', 'dias trabalhados de ' + diasAbertos);
+  set('pf-atend', feitos.length); set('pf-cli', clientes); set('pf-horas', pfHoras(ocupado));
+  set('pf-vazia', aberto ? pfHoras(vazio) : '–');
+  document.getElementById('pf-ocup-bar').style.width = ocup.toFixed(1) + '%';
+  document.getElementById('pf-ocup-bar').style.background = ocup >= 70 ? 'var(--green)' : ocup >= 40 ? 'var(--orange)' : 'var(--red)';
+  set('pf-vazia-sub', aberto ? `Ocupação ${Math.round(ocup)}% · ${pfHoras(ocupado)} atendendo de ${pfHoras(aberto)} abertos${cadeiras > 1 ? ' (' + cadeiras + ' cadeiras)' : ''} · ${Math.round(100 - ocup)}% do tempo vazia` : 'A barbearia ainda não abriu neste período.');
+  // por profissional
+  const nomeProf = k => { const p = profissionaisDB.find(x => x.id === k); return p ? p.nome : (k.startsWith('n:') ? (k.slice(2) || 'Sem profissional') : 'Profissional removido'); };
+  const abertoUm = pfMinAbertos(ini, fim);
+  const chaves = new Set(Object.keys(porProf).concat(profissionaisDB.map(p => p.id)));
+  const linhas = [...chaves].map(k => { const l = porProf[k] || [], oc = pfMinOcupados(l, ini, fim);
+    return { nome: nomeProf(k), n: l.length, rec: l.reduce((t, a) => t + Number(a.valor || 0), 0), oc, vazio: Math.max(0, abertoUm - oc), pct: abertoUm ? Math.min(100, oc / abertoUm * 100) : 0 }; })
+    .sort((a, b) => b.n - a.n);
+  document.getElementById('pf-tbody').innerHTML = !linhas.length ? '<tr><td colspan="6" style="text-align:center;padding:30px;color:var(--text-3)">Sem atendimentos no período.</td></tr>' : linhas.map(r => `<tr><td><b>${esc(r.nome)}</b></td><td>${r.n}</td><td style="color:var(--green);font-weight:700">${brl(r.rec)}</td>
+    <td class="hide-sm">${pfHoras(r.oc)}</td><td style="color:var(--red);font-weight:700">${abertoUm ? pfHoras(r.vazio) : '–'}</td>
+    <td><div style="display:flex;align-items:center;gap:8px"><div style="flex:1;min-width:60px;height:8px;border-radius:5px;background:var(--surface-2);overflow:hidden"><div style="height:100%;width:${r.pct.toFixed(1)}%;background:${r.pct >= 70 ? 'var(--green)' : r.pct >= 40 ? 'var(--orange)' : 'var(--red)'}"></div></div><span style="font-size:12px">${Math.round(r.pct)}%</span></div></td></tr>`).join('');
 }
 function avisoV9(msg) { return /desconhecida/i.test(msg) ? 'Atualize o código no Apps Script (versão 9) e publique uma nova versão da implantação "Agenda".' : msg; }
 
