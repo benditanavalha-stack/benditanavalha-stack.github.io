@@ -707,6 +707,20 @@ textarea.form-input{resize:vertical}
   #ficha-stats{ grid-template-columns:1fr 1fr !important; }
   #page-despesas .stats-row{ grid-template-columns:1fr 1fr !important; }
 }
+
+/* Planos de assinatura */
+.pl-stats{grid-template-columns:repeat(4,1fr)}
+.pl-planos{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.pl-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:6px}
+.pl-card.inativo{opacity:.6}
+.pl-ov{display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.45);align-items:center;justify-content:center;padding:16px}
+.pl-box{background:var(--surface);color:var(--text);border-radius:14px;padding:22px;width:100%;max-width:460px;max-height:92vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.pl-formas{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pl-formas button.on{background:var(--orange);color:#fff;border-color:var(--orange);font-weight:700}
+.pl-resumo{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.pl-resumo>div{background:var(--surface-2);border-radius:10px;padding:10px;font-size:12px;color:var(--text-2)}
+.pl-resumo b{display:block;font-size:16px;color:var(--text);margin-top:2px}
+@media (max-width:900px){.pl-stats{grid-template-columns:1fr 1fr}#pl-busca{max-width:none!important;width:100%}.pl-resumo{grid-template-columns:1fr 1fr}}
 </style>
 
 <!-- ── PIN Login ── -->
@@ -1196,150 +1210,38 @@ textarea.form-input{resize:vertical}
 
       <!-- ══ PLANOS ══ -->
       <div class="page" id="page-planos">
-        <div class="plans-hero">
-          <div class="plans-hero-title">Escolha o plano <span>ideal</span> para sua barbearia</div>
-          <div class="plans-hero-sub">Comece pequeno, cresça sem limites. Cancele quando quiser.</div>
-        </div>
-        <div class="plans-grid">
-          <!-- Essencial -->
-          <div class="plan-card">
-            <div class="plan-name">Essencial</div>
-            <div class="plan-desc">Para barbeiros que estão começando a organizar a agenda online.</div>
-            <div class="plan-price-row">
-              <div class="plan-amount">R$79</div>
-              <div class="plan-period">/mês</div>
-            </div>
-            <ul class="plan-feats">
-              <li><svg class="feat-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20,6 9,17 4,12"/></svg>Agenda online ilimitada</li>
-              <li><svg class="feat-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20,6 9,17 4,12"/></svg>Gestão de clientes</li>
-              <li><svg class="feat-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20,6 9,17 4,12"/></svg>Relatórios básicos</li>
-              <li><svg class="feat-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20,6 9,17 4,12"/></svg>1 profissional</li>
-              <li><svg class="feat-no" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg><span style="color:var(--text-3)">Múltiplos profissionais</span></li>
-              <li><svg class="feat-no" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg><span style="color:var(--text-3)">Cobranças &amp; Comandas</span></li>
-              <li><svg class="feat-no" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg><span style="color:var(--text-3)">Assinaturas para clientes</span></li>
-            </ul>
-            <button class="btn btn-ghost" style="width:100%;justify-content:center">Escolher Essencial</button>
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:12px">
+          <div>
+            <div style="font-family:var(--font-display);font-size:18px;font-weight:700;color:var(--text)">✦ Assinaturas dos seus Clientes</div>
+            <div style="font-size:13px;color:var(--text-2);margin-top:3px">Planos mensais que você oferece para sua clientela</div>
           </div>
-          <!-- Profissional -->
-          <div class="plan-card">
-            <div class="plan-name">Profissional</div>
-            <div class="plan-desc">Para barbearias estabelecidas com equipe e fluxo financeiro.</div>
-            <div class="plan-price-row">
-              <div class="plan-amount">R$149</div>
-              <div class="plan-period">/mês</div>
-            </div>
-            <ul class="plan-feats">
-              <li><svg class="feat-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20,6 9,17 4,12"/></svg>Tudo do Essencial</li>
-              <li><svg class="feat-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20,6 9,17 4,12"/></svg>Até 5 profissionais</li>
-              <li><svg class="feat-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20,6 9,17 4,12"/></svg>Cobranças &amp; Comandas</li>
-              <li><svg class="feat-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20,6 9,17 4,12"/></svg>Produtos &amp; Estoque</li>
-              <li><svg class="feat-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20,6 9,17 4,12"/></svg>Relatórios avançados</li>
-              <li><svg class="feat-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20,6 9,17 4,12"/></svg>Msgs pré-definidas</li>
-              <li><svg class="feat-no" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg><span style="color:var(--text-3)">Assinaturas para clientes</span></li>
-            </ul>
-            <button class="btn btn-ghost" style="width:100%;justify-content:center">Escolher Profissional</button>
-          </div>
-          <!-- Barbearia por Assinatura -->
-          <div class="plan-card featured">
-            <div class="plan-popular-tag">✦ Recomendado</div>
-            <div class="plan-name">Barbearia por Assinatura</div>
-            <div class="plan-desc">O plano completo para barbearias que querem receita recorrente previsível.</div>
-            <div class="plan-price-row">
-              <div class="plan-amount">R$229</div>
-              <div class="plan-period">/mês</div>
-            </div>
-            <div class="sub-highlight">
-              <div class="sh-title">✦ Novo — Assinaturas para Clientes</div>
-              <div class="sh-desc">Crie planos mensais para seus clientes (ex: "4 cortes/mês por R$180"). Gestão de assinantes, cobrança automática e dashboard de receita recorrente.</div>
-            </div>
-            <ul class="plan-feats">
-              <li><svg class="feat-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20,6 9,17 4,12"/></svg>Tudo do Profissional</li>
-              <li><svg class="feat-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20,6 9,17 4,12"/></svg>Profissionais ilimitados</li>
-              <li><svg class="feat-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20,6 9,17 4,12"/></svg>Sistema de assinaturas</li>
-              <li><svg class="feat-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20,6 9,17 4,12"/></svg>Dashboard de assinantes</li>
-              <li><svg class="feat-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20,6 9,17 4,12"/></svg>Cobrança automática</li>
-              <li><svg class="feat-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20,6 9,17 4,12"/></svg>Relatório de receita recorrente</li>
-              <li><svg class="feat-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20,6 9,17 4,12"/></svg>Suporte prioritário</li>
-            </ul>
-            <button class="btn btn-primary" style="width:100%;justify-content:center">Plano atual — Ativo</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-ghost" onclick="abrirPlano()">+ Criar plano</button>
+            <button class="btn btn-primary" onclick="abrirAssinatura()">+ Novo assinante</button>
           </div>
         </div>
-
-        <!-- ═══ SUBSCRIBER DASHBOARD ═══ -->
-        <div style="margin-top:40px;border-top:1px solid var(--border);padding-top:32px">
-          <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px">
-            <div>
-              <div style="font-family:var(--font-display);font-size:18px;font-weight:700;color:var(--text)">✦ Assinaturas dos seus Clientes</div>
-              <div style="font-size:13px;color:var(--text-2);margin-top:3px">Planos mensais que você oferece para sua clientela</div>
-            </div>
-            <button class="btn btn-primary">+ Criar Plano</button>
-          </div>
-
-          <div class="stats-row" style="grid-template-columns:repeat(4,1fr);margin-bottom:20px">
-            <div class="stat-card">
-              <div class="stat-label">Assinantes Ativos</div>
-              <div class="stat-val">7</div>
-              <div class="stat-sub stat-up">↑ 2 novos este mês</div>
-            </div>
-            <div class="stat-card">
-              <div class="stat-label">Receita Recorrente</div>
-              <div class="stat-val">R$1.260</div>
-              <div class="stat-sub">/mês garantidos</div>
-            </div>
-            <div class="stat-card">
-              <div class="stat-label">Próximas Renovações</div>
-              <div class="stat-val">3</div>
-              <div class="stat-sub stat-down">esta semana</div>
-            </div>
-            <div class="stat-card">
-              <div class="stat-label">Taxa de Retenção</div>
-              <div class="stat-val">92%</div>
-              <div class="stat-sub stat-up">↑ 5% vs mês anterior</div>
-            </div>
-          </div>
-
-          <div style="font-weight:600;font-size:12px;color:var(--text-2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:12px">Seus planos ativos</div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:24px">
-            <div class="chart-card" style="display:flex;justify-content:space-between;align-items:center;gap:12px">
-              <div>
-                <div style="font-weight:700;font-size:13px;color:var(--text)">✂️ Corte Mensal</div>
-                <div style="font-size:12px;color:var(--text-2);margin:4px 0">4 cortes/mês</div>
-                <div style="display:flex;align-items:center;gap:8px">
-                  <span style="font-family:var(--font-display);font-weight:700;font-size:15px;color:var(--orange)">R$180</span>
-                  <span class="badge bg">5 assinantes</span>
-                </div>
-              </div>
-              <button class="btn btn-ghost" style="padding:5px 12px;font-size:12px;white-space:nowrap">Gerenciar</button>
-            </div>
-            <div class="chart-card" style="display:flex;justify-content:space-between;align-items:center;gap:12px">
-              <div>
-                <div style="font-weight:700;font-size:13px;color:var(--text)">💈 Corte + Barba</div>
-                <div style="font-size:12px;color:var(--text-2);margin:4px 0">4 atendimentos/mês</div>
-                <div style="display:flex;align-items:center;gap:8px">
-                  <span style="font-family:var(--font-display);font-weight:700;font-size:15px;color:var(--orange)">R$280</span>
-                  <span class="badge bg">2 assinantes</span>
-                </div>
-              </div>
-              <button class="btn btn-ghost" style="padding:5px 12px;font-size:12px;white-space:nowrap">Gerenciar</button>
-            </div>
-          </div>
-
-          <div style="font-weight:600;font-size:12px;color:var(--text-2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:12px">Lista de assinantes</div>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Cliente</th><th>Plano</th><th>Usado</th><th class="hide-sm">Renovação</th><th>Status</th><th></th></tr></thead>
-              <tbody>
-                <tr><td><div class="client-cell"><div class="cav" style="background:#EE6215">J</div><div class="client-name">João Silva</div></div></td><td style="font-size:12px">✂️ Corte Mensal</td><td><span style="font-weight:600">3<span style="color:var(--text-3)">/4</span></span></td><td class="hide-sm" style="font-size:12px">15/11</td><td><span class="badge bg">Ativo</span></td><td><button class="btn btn-ghost" style="padding:3px 8px;font-size:11px">Ver</button></td></tr>
-                <tr><td><div class="client-cell"><div class="cav" style="background:#2D6ED4">P</div><div class="client-name">Pedro Costa</div></div></td><td style="font-size:12px">💈 Corte + Barba</td><td><span style="font-weight:600">4<span style="color:var(--text-3)">/4</span></span> ✅</td><td class="hide-sm" style="font-size:12px">12/11</td><td><span class="badge" style="background:rgba(238,98,21,.12);color:var(--orange)">Renovar</span></td><td><button class="btn btn-primary" style="padding:3px 8px;font-size:11px">Cobrar</button></td></tr>
-                <tr><td><div class="client-cell"><div class="cav" style="background:#28A060">B</div><div class="client-name">Bruno Vivenda</div></div></td><td style="font-size:12px">✂️ Corte Mensal</td><td><span style="font-weight:600">1<span style="color:var(--text-3)">/4</span></span></td><td class="hide-sm" style="font-size:12px">22/11</td><td><span class="badge bg">Ativo</span></td><td><button class="btn btn-ghost" style="padding:3px 8px;font-size:11px">Ver</button></td></tr>
-                <tr><td><div class="client-cell"><div class="cav" style="background:#1A8080">H</div><div class="client-name">Humberto Vido</div></div></td><td style="font-size:12px">✂️ Corte Mensal</td><td><span style="font-weight:600">2<span style="color:var(--text-3)">/4</span></span></td><td class="hide-sm" style="font-size:12px">18/11</td><td><span class="badge bg">Ativo</span></td><td><button class="btn btn-ghost" style="padding:3px 8px;font-size:11px">Ver</button></td></tr>
-                <tr><td><div class="client-cell"><div class="cav" style="background:#7040C8">R</div><div class="client-name">Rafael Lima</div></div></td><td style="font-size:12px">💈 Corte + Barba</td><td><span style="font-weight:600">0<span style="color:var(--text-3)">/4</span></span></td><td class="hide-sm" style="font-size:12px">14/11</td><td><span class="badge" style="background:rgba(238,98,21,.12);color:var(--orange)">Renovar</span></td><td><button class="btn btn-primary" style="padding:3px 8px;font-size:11px">Cobrar</button></td></tr>
-                <tr><td><div class="client-cell"><div class="cav" style="background:#C09040">W</div><div class="client-name">Washington Santos</div></div></td><td style="font-size:12px">✂️ Corte Mensal</td><td><span style="font-weight:600">4<span style="color:var(--text-3)">/4</span></span> ✅</td><td class="hide-sm" style="font-size:12px">11/11</td><td><span class="badge" style="background:rgba(238,98,21,.12);color:var(--orange)">Renovar</span></td><td><button class="btn btn-primary" style="padding:3px 8px;font-size:11px">Cobrar</button></td></tr>
-                <tr><td><div class="client-cell"><div class="cav" style="background:#EE6215">J</div><div class="client-name">Joel Ferreira</div></div></td><td style="font-size:12px">✂️ Corte Mensal</td><td><span style="font-weight:600">2<span style="color:var(--text-3)">/4</span></span></td><td class="hide-sm" style="font-size:12px">25/11</td><td><span class="badge bg">Ativo</span></td><td><button class="btn btn-ghost" style="padding:3px 8px;font-size:11px">Ver</button></td></tr>
-              </tbody>
-            </table>
-          </div>
+        <div class="stats-row pl-stats" style="margin-bottom:20px">
+          <div class="stat-card"><div class="stat-label">Assinantes ativos</div><div class="stat-val" id="pl-ativos">–</div><div class="stat-sub" id="pl-ativos-sub"></div></div>
+          <div class="stat-card"><div class="stat-label">Receita recorrente</div><div class="stat-val" id="pl-mrr">–</div><div class="stat-sub">/mês, se todos renovarem</div></div>
+          <div class="stat-card"><div class="stat-label">A renovar</div><div class="stat-val" id="pl-renovar">–</div><div class="stat-sub" id="pl-renovar-sub"></div></div>
+          <div class="stat-card"><div class="stat-label">Recebido no mês</div><div class="stat-val" id="pl-recebido">–</div><div class="stat-sub" id="pl-recebido-sub"></div></div>
         </div>
+        <div style="font-weight:600;font-size:12px;color:var(--text-2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:12px">Seus planos</div>
+        <div id="pl-planos" class="pl-planos"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:24px 0 12px">
+          <div class="tab-bar" style="margin:0">
+            <div class="tab active" onclick="plFiltro('ativas',this)">Ativas</div>
+            <div class="tab" onclick="plFiltro('renovar',this)">A renovar</div>
+            <div class="tab" onclick="plFiltro('canceladas',this)">Canceladas</div>
+            <div class="tab" onclick="plFiltro('todas',this)">Todas</div>
+          </div>
+          <input id="pl-busca" class="form-input" placeholder="Buscar assinante…" oninput="renderAssinantes()" style="max-width:240px">
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Cliente</th><th>Plano</th><th>Usado</th><th class="hide-sm">Vencimento</th><th>Status</th><th></th></tr></thead>
+          <tbody id="pl-tbody"><tr><td colspan="6" style="text-align:center;padding:30px;color:var(--text-3)">Carregando…</td></tr></tbody>
+        </table></div>
+        <div style="font-size:12px;color:var(--text-3);margin-top:10px">O "Usado" conta sozinho os atendimentos do cliente na agenda desde o último pagamento (só os serviços incluídos no plano). Na hora de dar baixa num atendimento de assinante, escolha a forma <b>Plano</b>.</div>
       </div>
 
       <!-- ══ COBRANÇAS ══ -->
@@ -1887,6 +1789,65 @@ textarea.form-input{resize:vertical}
   </div>
 </div>
 <!-- ── Baixa de pagamento ── -->
+
+<!-- ══ PLANOS: modais ══ -->
+<div id="pl-overlay" class="pl-ov" onclick="if(event.target===this)this.style.display='none'">
+  <div class="pl-box">
+    <div id="pl-titulo" style="font-weight:700;font-size:17px;margin-bottom:14px">Novo plano</div>
+    <div class="form-label">Nome do plano</div><input id="pl-nome" class="form-input" placeholder="Ex.: Corte Mensal" style="margin-bottom:12px">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">
+      <div><div class="form-label">Preço por mês (R$)</div><input id="pl-preco" class="form-input" type="number" step="0.01" min="0"></div>
+      <div><div class="form-label">Atendimentos/mês</div><input id="pl-usos" class="form-input" type="number" min="0" step="1" placeholder="0 = ilimitado"></div>
+    </div>
+    <div class="form-label">Serviços incluídos <span style="font-weight:400;color:var(--text-3)">(nenhum marcado = todos)</span></div>
+    <div id="pl-servs" style="display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin:6px 0 12px;font-size:13px"></div>
+    <div class="form-label">Descrição (opcional)</div><textarea id="pl-desc" class="form-input" rows="2" style="margin-bottom:10px;resize:vertical"></textarea>
+    <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-bottom:16px"><input type="checkbox" id="pl-ativo"> Plano ativo (aparece para novos assinantes)</label>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn btn-ghost" onclick="document.getElementById('pl-overlay').style.display='none'">Cancelar</button><button class="btn btn-primary" onclick="salvarPlanoUI()">Salvar</button></div>
+  </div>
+</div>
+<div id="as-overlay" class="pl-ov" onclick="if(event.target===this)this.style.display='none'">
+  <div class="pl-box">
+    <div id="as-titulo" style="font-weight:700;font-size:17px;margin-bottom:14px">Novo assinante</div>
+    <div class="form-label">Cliente</div>
+    <input id="as-cliente" class="form-input" list="as-clientes-list" placeholder="Digite o nome do cliente" autocomplete="off" style="margin-bottom:12px">
+    <datalist id="as-clientes-list"></datalist>
+    <div class="form-label">Plano</div><select id="as-plano" class="form-input" onchange="asPlanoMudou()" style="margin-bottom:12px"></select>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">
+      <div><div class="form-label">Valor por mês (R$)</div><input id="as-valor" class="form-input" type="number" step="0.01" min="0"></div>
+      <div id="as-inicio-box"><div class="form-label">Início</div><input id="as-inicio" class="form-input" type="date"></div>
+      <div id="as-venc-box" style="display:none"><div class="form-label">Próximo vencimento</div><input id="as-venc" class="form-input" type="date"></div>
+    </div>
+    <div id="as-pago-box">
+      <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-bottom:8px"><input type="checkbox" id="as-pago" onchange="document.getElementById('as-formas').style.display=this.checked?'grid':'none'"> Já pagou a 1ª mensalidade</label>
+      <div id="as-formas" class="pl-formas" style="display:none;margin-bottom:12px"></div>
+    </div>
+    <div class="form-label">Observações (opcional)</div><textarea id="as-obs" class="form-input" rows="2" style="margin-bottom:16px;resize:vertical"></textarea>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn btn-ghost" onclick="document.getElementById('as-overlay').style.display='none'">Cancelar</button><button class="btn btn-primary" id="as-ok" onclick="salvarAssinaturaUI()">Salvar</button></div>
+  </div>
+</div>
+<div id="ac-overlay" class="pl-ov" onclick="if(event.target===this)this.style.display='none'">
+  <div class="pl-box" style="max-width:380px">
+    <div style="font-weight:700;font-size:17px;margin-bottom:4px">Cobrar mensalidade</div>
+    <div id="ac-info" style="font-size:13px;color:var(--text-2);margin-bottom:14px"></div>
+    <div class="form-label" style="margin-bottom:8px">Forma de pagamento</div>
+    <div id="ac-formas" class="pl-formas" style="margin-bottom:14px"></div>
+    <div class="form-label">Valor recebido (R$)</div><input id="ac-valor" class="form-input" type="number" step="0.01" min="0" style="margin-bottom:16px">
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn btn-ghost" onclick="document.getElementById('ac-overlay').style.display='none'">Cancelar</button><button class="btn btn-primary" id="ac-ok" onclick="confirmarCobranca()">Confirmar pagamento</button></div>
+  </div>
+</div>
+<div id="av-overlay" class="pl-ov" onclick="if(event.target===this)this.style.display='none'">
+  <div class="pl-box" style="max-width:520px">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+      <div><div id="av-nome" style="font-weight:700;font-size:18px"></div><div id="av-plano" style="font-size:13px;color:var(--text-2);margin-top:2px"></div></div>
+      <button class="btn btn-ghost" style="padding:4px 10px" onclick="document.getElementById('av-overlay').style.display='none'">✕</button>
+    </div>
+    <div id="av-resumo" class="pl-resumo"></div>
+    <div class="form-label" style="margin-top:14px">Atendimentos neste ciclo</div><div id="av-usos" style="font-size:13px;margin:6px 0 12px"></div>
+    <div class="form-label">Pagamentos</div><div id="av-pags" style="font-size:13px;margin:6px 0 14px"></div>
+    <div id="av-acoes" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+  </div>
+</div>
 <div id="baixa-overlay" style="display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.45);align-items:center;justify-content:center;padding:16px" onclick="if(event.target===this)fecharBaixa()">
   <div style="background:var(--surface);border-radius:14px;padding:22px;width:100%;max-width:380px;box-shadow:0 10px 40px rgba(0,0,0,.3)">
     <div style="font-weight:700;font-size:17px;margin-bottom:4px">Dar baixa no pagamento</div>
@@ -1897,7 +1858,9 @@ textarea.form-input{resize:vertical}
       <button class="btn btn-ghost" data-forma="Dinheiro" onclick="escolherForma(this)">Dinheiro</button>
       <button class="btn btn-ghost" data-forma="Débito" onclick="escolherForma(this)">Débito</button>
       <button class="btn btn-ghost" data-forma="Crédito" onclick="escolherForma(this)">Crédito</button>
+      <button class="btn btn-ghost" data-forma="Plano" onclick="escolherForma(this)" style="grid-column:1/-1">★ Plano (assinante, sem cobrar)</button>
     </div>
+    <div id="baixa-plano" style="display:none;font-size:12px;margin:-8px 0 14px;padding:8px 10px;border-radius:8px;background:rgba(238,98,21,.1);color:var(--text)"></div>
     <div class="form-label" style="margin-bottom:6px">Valor recebido (R$)</div>
     <input id="baixa-valor" class="form-input" type="number" step="0.01" min="0" style="margin-bottom:18px">
     <div style="display:flex;gap:8px;justify-content:flex-end">
@@ -1912,7 +1875,7 @@ const pages = {
   agenda:       { title: 'Agenda',                action: 'Novo Agendamento',      page: 'agenda' },
   clientes:     { title: 'Clientes & Anamneses',  action: 'Novo Cliente',          page: 'clientes' },
   financeiro:   { title: 'Resumo Financeiro',     action: 'Exportar',              page: 'financeiro' },
-  planos:       { title: 'Planos',                action: null,                    page: 'planos' },
+  planos:       { title: 'Planos de Assinatura',  action: 'Novo assinante',        page: 'planos' },
   cobrancas:    { title: 'Cobranças',             action: null,                    page: 'cobrancas' },
   profissionais:{ title: 'Profissionais',         action: null,                    page: 'profissionais' },
   performance:  { title: 'Performance',           action: null,                    page: 'performance' },
@@ -1968,6 +1931,7 @@ function nav(key, el) {
     if (cfg.page === 'servicos' && typeof carregarServicos === 'function' && SESSAO) carregarServicos();
     if (cfg.page === 'produtos' && typeof carregarProdutos === 'function' && SESSAO) carregarProdutos();
     if (cfg.page === 'despesas' && typeof carregarDespesas === 'function' && SESSAO) carregarDespesas();
+    if (cfg.page === 'planos' && typeof carregarPlanos === 'function' && SESSAO) carregarPlanos();
   } else {
     document.getElementById('topbar-title').textContent = key;
     document.getElementById('page-placeholder').classList.add('active');
@@ -1979,6 +1943,7 @@ function nav(key, el) {
 function mainAction() {
   if (paginaAtual === 'despesas' && typeof abrirDespesa === 'function') return abrirDespesa();
   if (paginaAtual === 'clientes' && typeof novoCliente === 'function') return novoCliente();
+  if (paginaAtual === 'planos' && typeof abrirAssinatura === 'function') return abrirAssinatura();
   openModal();
 }
 
@@ -2656,6 +2621,7 @@ function situacao(a) {
   return passou ? 'pendente' : 'agendado';
 }
 async function carregarCobrancas() {
+  if (!plCarregado) api('assinaturas').then(r => { plDados = r; plCalcular(); plCarregado = true; }).catch(() => {});
   const meses = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
   const el = document.getElementById('cob-mes');
   if (el) el.textContent = meses[cobInicio.getMonth()] + ' ' + cobInicio.getFullYear();
@@ -2670,7 +2636,7 @@ async function carregarCobrancas() {
   const soma = l => l.reduce((t, a) => t + Number(a.valor || 0), 0);
   const pagos = cobLista.filter(a => a._sit === 'pago'), pend = cobLista.filter(a => a._sit === 'pendente'), fut = cobLista.filter(a => a._sit === 'agendado');
   const set = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };
-  const formas = ['Dinheiro', 'Débito', 'Crédito', 'Pix'];
+  const formas = ['Dinheiro', 'Débito', 'Crédito', 'Pix', 'Plano'];
   const porForma = {};
   formas.concat(['Não informado']).forEach(f => porForma[f] = { n: 0, v: 0 });
   pagos.forEach(a => {
@@ -2717,11 +2683,16 @@ function abrirBaixa(id) {
   const d = new Date(baixaAtual.data_hora);
   document.getElementById('baixa-info').textContent = baixaAtual.cliente_nome + ' · ' + baixaAtual.servico_nome + ' · ' + d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
   document.getElementById('baixa-valor').value = Number(baixaAtual.valor || 0).toFixed(2);
+  const bp = document.getElementById('baixa-plano'), asA = assinaturaDoCliente(baixaAtual.cliente_id);
+  if (asA) { bp.style.display = ''; bp.innerHTML = '★ ' + esc(baixaAtual.cliente_nome) + ' é assinante do <b>' + esc(asA.plano_nome) + '</b> (usado ' + asA.usados + (asA._usos ? '/' + asA._usos : '') + ' neste ciclo). Se este atendimento faz parte do plano, escolha <b>Plano</b>.'; }
+  else bp.style.display = 'none';
   document.getElementById('baixa-overlay').style.display = 'flex';
 }
 function fecharBaixa() { document.getElementById('baixa-overlay').style.display = 'none'; baixaAtual = null; }
 function escolherForma(btn) {
   baixaForma = btn.dataset.forma;
+  if (baixaForma === 'Plano') document.getElementById('baixa-valor').value = '0.00';
+  else if (baixaAtual && Number(document.getElementById('baixa-valor').value) === 0) document.getElementById('baixa-valor').value = Number(baixaAtual.valor || 0).toFixed(2);
   document.querySelectorAll('#baixa-formas button').forEach(x => {
     const on = x === btn;
     x.style.background = on ? 'var(--orange)' : '';
@@ -3269,6 +3240,219 @@ async function excluirProdutoUI(id) {
 }
 function avisoV9(msg) { return /desconhecida/i.test(msg) ? 'Atualize o código no Apps Script (versão 9) e publique uma nova versão da implantação "Agenda".' : msg; }
 
+// ── Planos de assinatura dos clientes ──
+let plDados = { planos: [], assinaturas: [], pagamentos: [] }, plCarregado = false, plFiltroAtual = 'ativas';
+let plEdit = null, asEdit = null, acAtual = null, asForma = '', acForma = '';
+const FORMAS_PL = ['Pix', 'Dinheiro', 'Débito', 'Crédito'];
+const ymdLocal = d => { d = new Date(d); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const fmtData = d => new Date(d).toLocaleDateString('pt-BR');
+function diasAte(d) { const h = new Date(); h.setHours(0,0,0,0); const x = new Date(d); x.setHours(0,0,0,0); return Math.round((x - h) / 86400000); }
+function plCalcular() {
+  const porId = {}; plDados.planos.forEach(p => porId[p.id] = p);
+  plDados.assinaturas.forEach(a => {
+    const p = porId[a.plano_id]; a._usos = p ? p.usos : 0;
+    a._dias = diasAte(a.vencimento);
+    a._sit = a.status === 'cancelada' ? 'cancelada' : a._dias < 0 ? 'vencida' : a._dias <= 3 ? 'vence' : 'ativa';
+  });
+}
+function assinaturaDoCliente(cid) {
+  if (!cid) return null;
+  return plDados.assinaturas.find(a => a.cliente_id === String(cid) && a.status === 'ativa') || null;
+}
+async function carregarPlanos() {
+  try { plDados = await api('assinaturas'); plCarregado = true; }
+  catch(e) { plDados = { planos: [], assinaturas: [], pagamentos: [] }; showToast('❌ ' + avisoV10(e.message), 9000); }
+  plCalcular();
+  const at = plDados.assinaturas.filter(a => a.status === 'ativa');
+  const ren = at.filter(a => a._dias <= 7);
+  const venc = at.filter(a => a._dias < 0);
+  const ini = new Date(); ini.setDate(1); ini.setHours(0,0,0,0);
+  const pgMes = plDados.pagamentos.filter(p => new Date(p.data) >= ini);
+  const novos = plDados.assinaturas.filter(a => a.inicio && new Date(a.inicio) >= ini).length;
+  const set = (id, v) => document.getElementById(id).textContent = v;
+  set('pl-ativos', at.length); set('pl-ativos-sub', novos ? '↑ ' + novos + ' novo' + (novos > 1 ? 's' : '') + ' este mês' : '');
+  set('pl-mrr', brl(at.reduce((t, a) => t + a.valor, 0)));
+  set('pl-renovar', ren.length); set('pl-renovar-sub', venc.length ? venc.length + ' vencida' + (venc.length > 1 ? 's' : '') + ' · ' + (ren.length - venc.length) + ' em 7 dias' : 'nos próximos 7 dias');
+  set('pl-recebido', brl(pgMes.reduce((t, p) => t + p.valor, 0))); set('pl-recebido-sub', pgMes.length + ' pagamento' + (pgMes.length === 1 ? '' : 's'));
+  const cont = {}; at.forEach(a => cont[a.plano_id] = (cont[a.plano_id] || 0) + 1);
+  const box = document.getElementById('pl-planos');
+  box.innerHTML = !plDados.planos.length ? '<div class="pl-card" style="color:var(--text-2);font-size:13px">Nenhum plano criado ainda. Clique em <b>"+ Criar plano"</b> — ex.: "Corte Mensal", 4 cortes por R$ 180.</div>'
+    : plDados.planos.map(p => `<div class="pl-card${p.ativo ? '' : ' inativo'}">
+      <div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:15px">${esc(p.nome)}</b>${p.ativo ? '' : '<span class="badge" style="background:rgba(100,100,100,.15);color:var(--text-2)">Inativo</span>'}</div>
+      <div style="font-size:12px;color:var(--text-2)">${p.usos ? p.usos + ' atendimento' + (p.usos > 1 ? 's' : '') + '/mês' : 'Ilimitado'} · ${p.servicos_nomes ? esc(p.servicos_nomes) : 'todos os serviços'}</div>
+      ${p.descricao ? '<div style="font-size:12px;color:var(--text-3)">' + esc(p.descricao) + '</div>' : ''}
+      <div style="display:flex;align-items:center;gap:8px;margin-top:2px"><span style="font-family:var(--font-display);font-weight:700;font-size:17px;color:var(--orange)">${brl(p.preco)}</span><span class="badge bg">${cont[p.id] || 0} assinante${cont[p.id] === 1 ? '' : 's'}</span></div>
+      <div style="display:flex;gap:6px;margin-top:6px"><button class="btn btn-ghost" style="padding:4px 12px;font-size:12px" onclick="abrirPlano('${esc(p.id)}')">Editar</button>
+      <button class="btn" style="padding:4px 12px;font-size:12px;background:rgba(220,64,64,.08);color:#D03030;border:1px solid rgba(220,64,64,.3)" onclick="excluirPlanoUI('${esc(p.id)}')">Deletar</button></div></div>`).join('');
+  renderAssinantes();
+}
+function plFiltro(f, el) { plFiltroAtual = f; document.querySelectorAll('#page-planos .tab').forEach(t => t.classList.remove('active')); if (el) el.classList.add('active'); renderAssinantes(); }
+function badgeAss(a) {
+  if (a._sit === 'cancelada') return '<span class="badge" style="background:rgba(100,100,100,.15);color:var(--text-2)">Cancelada</span>';
+  if (a._sit === 'vencida') return '<span class="badge br">Vencida há ' + (-a._dias) + 'd</span>';
+  if (a._sit === 'vence') return '<span class="badge" style="background:rgba(238,98,21,.15);color:var(--orange)">' + (a._dias === 0 ? 'Vence hoje' : 'Vence em ' + a._dias + 'd') + '</span>';
+  return '<span class="badge bg">Ativa</span>';
+}
+function renderAssinantes() {
+  const q = (document.getElementById('pl-busca').value || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+  let l = plDados.assinaturas.slice();
+  if (plFiltroAtual === 'ativas') l = l.filter(a => a.status === 'ativa');
+  else if (plFiltroAtual === 'renovar') l = l.filter(a => a.status === 'ativa' && a._dias <= 7);
+  else if (plFiltroAtual === 'canceladas') l = l.filter(a => a.status === 'cancelada');
+  if (q) l = l.filter(a => (a.cliente_nome + ' ' + a.plano_nome).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().includes(q));
+  l.sort((x, y) => (x.status === 'cancelada') - (y.status === 'cancelada') || new Date(x.vencimento) - new Date(y.vencimento));
+  const tb = document.getElementById('pl-tbody');
+  if (!l.length) { tb.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:30px;color:var(--text-3)">${plDados.assinaturas.length ? 'Ninguém neste filtro.' : 'Nenhum assinante ainda. Clique em "+ Novo assinante".'}</td></tr>`; return; }
+  tb.innerHTML = l.map((a, i) => {
+    const nome = a.cliente_nome || 'Cliente', cheio = a._usos && a.usados >= a._usos;
+    const cobrar = a.status === 'ativa' && a._dias <= 3;
+    return `<tr><td><div class="client-cell"><div class="cav" style="background:${AVATAR_COLORS[i % AVATAR_COLORS.length]}">${esc(nome[0].toUpperCase())}</div><div class="client-name">${esc(nome)}</div></div></td>
+      <td style="font-size:12px">${esc(a.plano_nome)}</td>
+      <td>${a.status === 'ativa' ? '<b>' + a.usados + '</b><span style="color:var(--text-3)">/' + (a._usos || '∞') + '</span>' + (cheio ? ' ✅' : '') : '–'}</td>
+      <td class="hide-sm" style="font-size:12px">${fmtData(a.vencimento)}</td><td>${badgeAss(a)}</td>
+      <td style="white-space:nowrap">${cobrar ? `<button class="btn btn-primary" style="padding:3px 10px;font-size:11px" onclick="abrirCobranca('${esc(a.id)}')">Cobrar</button> ` : ''}<button class="btn btn-ghost" style="padding:3px 10px;font-size:11px" onclick="verAssinatura('${esc(a.id)}')">Ver</button></td></tr>`;
+  }).join('');
+}
+function formasHTML(alvo, fn) {
+  return FORMAS_PL.map(f => `<button class="btn btn-ghost" data-forma="${f}" onclick="${fn}(this)">${f}</button>`).join('');
+}
+function marcarForma(box, btn) { document.querySelectorAll('#' + box + ' button').forEach(b => b.classList.toggle('on', b === btn)); return btn ? btn.dataset.forma : ''; }
+function asEscolher(btn) { asForma = marcarForma('as-formas', btn); }
+function acEscolher(btn) { acForma = marcarForma('ac-formas', btn); }
+
+// Plano
+function abrirPlano(id) {
+  plEdit = id ? plDados.planos.find(p => p.id === id) : null;
+  const v = plEdit || { nome: '', preco: '', usos: 4, servico_ids: [], descricao: '', ativo: true };
+  document.getElementById('pl-titulo').textContent = plEdit ? 'Editar plano' : 'Novo plano';
+  document.getElementById('pl-nome').value = v.nome; document.getElementById('pl-preco').value = v.preco;
+  document.getElementById('pl-usos').value = v.usos; document.getElementById('pl-desc').value = v.descricao;
+  document.getElementById('pl-ativo').checked = !!v.ativo;
+  document.getElementById('pl-servs').innerHTML = servicosDB.map(s => `<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" value="${esc(s.id)}" ${v.servico_ids.indexOf(s.id) >= 0 ? 'checked' : ''}>${esc(s.nome)}</label>`).join('') || '<span style="color:var(--text-3)">Sem serviços cadastrados.</span>';
+  document.getElementById('pl-overlay').style.display = 'flex';
+}
+async function salvarPlanoUI() {
+  const ids = [...document.querySelectorAll('#pl-servs input:checked')].map(x => x.value);
+  try {
+    await api('salvarPlano', { id: plEdit ? plEdit.id : '', nome: document.getElementById('pl-nome').value, preco: document.getElementById('pl-preco').value,
+      usos: document.getElementById('pl-usos').value, servico_ids: ids, descricao: document.getElementById('pl-desc').value, ativo: document.getElementById('pl-ativo').checked });
+    document.getElementById('pl-overlay').style.display = 'none'; showToast('✓ Plano salvo'); carregarPlanos();
+  } catch(e) { showToast('❌ ' + avisoV10(e.message), 9000); }
+}
+async function excluirPlanoUI(id) {
+  const p = plDados.planos.find(x => x.id === id); if (!p) return;
+  if (!confirm('Deletar o plano "' + p.nome + '"?\n\nSe ele já tem (ou teve) assinantes, será apenas desativado — os assinantes atuais continuam.')) return;
+  try { const r = await api('excluirPlano', { id }); showToast(r.excluido ? '✓ Plano deletado' : '✓ Plano com assinantes: foi desativado', 6000); carregarPlanos(); }
+  catch(e) { showToast('❌ ' + avisoV10(e.message), 9000); }
+}
+
+// Assinante
+function abrirAssinatura(id) {
+  asEdit = id ? plDados.assinaturas.find(a => a.id === id) : null;
+  const planos = plDados.planos.filter(p => p.ativo || (asEdit && p.id === asEdit.plano_id));
+  if (!planos.length) { showToast('Crie um plano primeiro (botão "+ Criar plano")', 5000); if (!plCarregado) carregarPlanos(); else abrirPlano(); return; }
+  document.getElementById('as-titulo').textContent = asEdit ? 'Editar assinatura' : 'Novo assinante';
+  const cli = document.getElementById('as-cliente');
+  cli.value = asEdit ? asEdit.cliente_nome : ''; cli.disabled = !!asEdit;
+  document.getElementById('as-clientes-list').innerHTML = asEdit ? '' : clientesDB.map(c => `<option value="${esc(c.nome)}">`).join('');
+  document.getElementById('as-plano').innerHTML = planos.map(p => `<option value="${esc(p.id)}">${esc(p.nome)} — ${brl(p.preco)}</option>`).join('');
+  if (asEdit) document.getElementById('as-plano').value = asEdit.plano_id;
+  document.getElementById('as-valor').value = asEdit ? asEdit.valor : planos[0].preco;
+  document.getElementById('as-inicio').value = ymdLocal(new Date());
+  document.getElementById('as-venc').value = asEdit ? ymdLocal(asEdit.vencimento) : '';
+  document.getElementById('as-inicio-box').style.display = asEdit ? 'none' : '';
+  document.getElementById('as-venc-box').style.display = asEdit ? '' : 'none';
+  document.getElementById('as-pago-box').style.display = asEdit ? 'none' : '';
+  document.getElementById('as-pago').checked = false; document.getElementById('as-formas').style.display = 'none';
+  document.getElementById('as-formas').innerHTML = formasHTML('as', 'asEscolher'); asForma = '';
+  document.getElementById('as-obs').value = asEdit ? asEdit.observacoes : '';
+  document.getElementById('av-overlay').style.display = 'none';
+  document.getElementById('as-overlay').style.display = 'flex';
+  if (!asEdit) setTimeout(() => cli.focus(), 50);
+}
+function asPlanoMudou() { const p = plDados.planos.find(x => x.id === document.getElementById('as-plano').value); if (p) document.getElementById('as-valor').value = p.preco; }
+async function salvarAssinaturaUI() {
+  const ok = document.getElementById('as-ok');
+  const base = { plano_id: document.getElementById('as-plano').value, valor: document.getElementById('as-valor').value, observacoes: document.getElementById('as-obs').value };
+  let req;
+  if (asEdit) {
+    const v = document.getElementById('as-venc').value; if (!v) { showToast('⚠️ Informe o vencimento'); return; }
+    req = Object.assign(base, { id: asEdit.id, vencimento: dataLocal(v, '12:00').toISOString() });
+  } else {
+    const nome = document.getElementById('as-cliente').value.trim(); if (!nome) { showToast('⚠️ Informe o cliente'); return; }
+    const c = clientesDB.find(x => x.nome.trim().toLowerCase() === nome.toLowerCase());
+    const pago = document.getElementById('as-pago').checked;
+    if (pago && !asForma) { showToast('⚠️ Escolha a forma de pagamento'); return; }
+    const ini = document.getElementById('as-inicio').value; if (!ini) { showToast('⚠️ Informe o início'); return; }
+    req = Object.assign(base, { cliente_id: c ? c.id : '', cliente_nome: nome, inicio: dataLocal(ini, '12:00').toISOString(), pago, forma: asForma });
+  }
+  ok.disabled = true;
+  try {
+    await api('salvarAssinatura', req);
+    document.getElementById('as-overlay').style.display = 'none';
+    showToast(asEdit ? '✓ Assinatura atualizada' : '✓ Assinante cadastrado' + (req.pago ? '' : ' — mensalidade a cobrar'), 5000);
+    if (!asEdit && !clientesDB.find(x => x.nome.trim().toLowerCase() === req.cliente_nome.toLowerCase())) carregarDados();
+    await carregarPlanos();
+  } catch(e) { showToast('❌ ' + avisoV10(e.message), 9000); }
+  ok.disabled = false;
+}
+function abrirCobranca(id) {
+  acAtual = plDados.assinaturas.find(a => a.id === id); if (!acAtual) return;
+  const base = acAtual._dias < -10 ? new Date() : new Date(acAtual.vencimento);
+  const prox = new Date(base); prox.setMonth(prox.getMonth() + 1);
+  document.getElementById('ac-info').innerHTML = esc(acAtual.cliente_nome) + ' · ' + esc(acAtual.plano_nome) + '<br>Vencimento atual: <b>' + fmtData(acAtual.vencimento) + '</b> → próximo: <b>' + fmtData(prox) + '</b>';
+  document.getElementById('ac-formas').innerHTML = formasHTML('ac', 'acEscolher'); acForma = '';
+  document.getElementById('ac-valor').value = Number(acAtual.valor).toFixed(2);
+  document.getElementById('av-overlay').style.display = 'none';
+  document.getElementById('ac-overlay').style.display = 'flex';
+}
+async function confirmarCobranca() {
+  if (!acAtual) return; if (!acForma) { showToast('⚠️ Escolha a forma de pagamento'); return; }
+  const ok = document.getElementById('ac-ok'); ok.disabled = true;
+  try {
+    const r = await api('renovarAssinatura', { id: acAtual.id, forma: acForma, valor: document.getElementById('ac-valor').value });
+    document.getElementById('ac-overlay').style.display = 'none';
+    showToast('✓ Mensalidade recebida (' + acForma + '). Próximo vencimento: ' + fmtData(r.vencimento), 6000);
+    await carregarPlanos();
+  } catch(e) { showToast('❌ ' + avisoV10(e.message), 9000); }
+  ok.disabled = false;
+}
+function verAssinatura(id) {
+  const a = plDados.assinaturas.find(x => x.id === id); if (!a) return;
+  document.getElementById('av-nome').textContent = a.cliente_nome;
+  document.getElementById('av-plano').innerHTML = esc(a.plano_nome) + ' · ' + brl(a.valor) + '/mês · ' + badgeAss(a);
+  document.getElementById('av-resumo').innerHTML = `<div>Usado no ciclo<b>${a.status === 'ativa' ? a.usados + ' / ' + (a._usos || '∞') : '–'}</b></div><div>Vencimento<b>${fmtData(a.vencimento)}</b></div><div>Assinante desde<b>${a.inicio ? fmtData(a.inicio) : '–'}</b></div>`;
+  document.getElementById('av-usos').innerHTML = a.status !== 'ativa' ? '<span style="color:var(--text-3)">Assinatura cancelada.</span>' : !a.usos_ciclo.length ? '<span style="color:var(--text-3)">Nenhum atendimento neste ciclo ainda.</span>'
+    : a.usos_ciclo.sort((x, y) => new Date(x.data_hora) - new Date(y.data_hora)).map(u => { const d = new Date(u.data_hora); return '• ' + d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', {hour:'2-digit',minute:'2-digit'}) + ' — ' + esc(u.servico_nome) + (d > new Date() ? ' <span style="color:var(--text-3)">(agendado)</span>' : ''); }).join('<br>');
+  const pg = plDados.pagamentos.filter(p => p.assinatura_id === a.id);
+  document.getElementById('av-pags').innerHTML = !pg.length ? '<span style="color:var(--text-3)">Nenhum pagamento registrado.</span>' : pg.slice(0, 12).map(p => '• ' + fmtData(p.data) + ' — <b>' + brl(p.valor) + '</b> · ' + esc(p.forma_pagamento) + ' <span style="color:var(--text-3)">(até ' + fmtData(p.ciclo_ate) + ')</span>').join('<br>');
+  const cli = clientesDB.find(c => c.id === a.cliente_id);
+  const B = (t, fn, cls) => `<button class="btn ${cls || 'btn-ghost'}" style="padding:6px 12px;font-size:12px" onclick="${fn}">${t}</button>`;
+  document.getElementById('av-acoes').innerHTML = (a.status === 'ativa'
+      ? B('Cobrar mensalidade', `abrirCobranca('${esc(a.id)}')`, 'btn-primary') + (cli && cli.telefone ? B('WhatsApp', `whatsAssinatura('${esc(a.id)}')`) : '') + B('Editar', `abrirAssinatura('${esc(a.id)}')`) + B('Cancelar assinatura', `statusAssUI('${esc(a.id)}','cancelada')`)
+      : B('Reativar', `statusAssUI('${esc(a.id)}','ativa')`, 'btn-primary'))
+    + `<button class="btn" style="padding:6px 12px;font-size:12px;background:rgba(220,64,64,.08);color:#D03030;border:1px solid rgba(220,64,64,.3)" onclick="excluirAssUI('${esc(a.id)}')">Excluir</button>`;
+  document.getElementById('av-overlay').style.display = 'flex';
+}
+function whatsAssinatura(id) {
+  const a = plDados.assinaturas.find(x => x.id === id), cli = a && clientesDB.find(c => c.id === a.cliente_id); if (!cli) return;
+  const primeiro = a.cliente_nome.split(' ')[0];
+  const txt = a._dias < 0 ? `Olá ${primeiro}! Sua assinatura ${a.plano_nome} da Bendita Navalha venceu em ${fmtData(a.vencimento)}. Para renovar, o valor é ${brl(a.valor)}. Qualquer dúvida, é só chamar! 💈`
+    : `Olá ${primeiro}! Passando para lembrar que sua assinatura ${a.plano_nome} da Bendita Navalha vence em ${fmtData(a.vencimento)} (${brl(a.valor)}). Você já usou ${a.usados}${a._usos ? ' de ' + a._usos : ''} atendimentos neste mês. 💈`;
+  abrirWhatsApp(cli.telefone, txt);
+}
+async function statusAssUI(id, st) {
+  if (st === 'cancelada' && !confirm('Cancelar esta assinatura? Ela sai da receita recorrente, mas o histórico fica guardado. Dá para reativar depois.')) return;
+  try { await api('statusAssinatura', { id, status: st }); document.getElementById('av-overlay').style.display = 'none'; showToast(st === 'cancelada' ? 'Assinatura cancelada' : '✓ Assinatura reativada'); carregarPlanos(); }
+  catch(e) { showToast('❌ ' + avisoV10(e.message), 9000); }
+}
+async function excluirAssUI(id) {
+  if (!confirm('Excluir esta assinatura de vez? Use só se foi cadastrada por engano (os pagamentos já registrados continuam no Drive).')) return;
+  try { await api('excluirAssinatura', { id }); document.getElementById('av-overlay').style.display = 'none'; showToast('Assinatura excluída'); carregarPlanos(); }
+  catch(e) { showToast('❌ ' + avisoV10(e.message), 9000); }
+}
+function avisoV10(msg) { return /desconhecida/i.test(msg) ? 'Atualize o código no Apps Script (versão 10) e publique uma nova versão da implantação "Agenda".' : msg; }
+
 // ── Despesas ──
 let dspInicio = (function(){ const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); })();
 let dspLista = [], dspFiltroAtual = 'todas', dspEdit = null;
@@ -3280,13 +3464,16 @@ async function carregarDespesas() {
   let ags = [];
   try { [dspLista, ags] = await Promise.all([api('despesas', { de: dspInicio.toISOString(), ate: fim.toISOString() }), api('agendamentos', { de: dspInicio.toISOString(), ate: fim.toISOString() })]); }
   catch(e) { dspLista = []; showToast('❌ ' + avisoV9(e.message), 8000); }
-  const recebido = ags.filter(a => situacao(a) === 'pago').reduce((t, a) => t + Number(a.valor || 0), 0);
+  let pgPlanos = [];
+  try { pgPlanos = await api('pagamentosPlanos', { de: dspInicio.toISOString(), ate: fim.toISOString() }); } catch(e) {}
+  const recebidoPlanos = pgPlanos.reduce((t, p) => t + Number(p.valor || 0), 0);
+  const recebido = ags.filter(a => situacao(a) === 'pago').reduce((t, a) => t + Number(a.valor || 0), 0) + recebidoPlanos;
   const total = dspLista.reduce((t, d) => t + d.valor, 0), pagas = dspLista.filter(d => d.pago).reduce((t, d) => t + d.valor, 0);
   const set = (id, v) => document.getElementById(id).textContent = v;
   set('dsp-total', brl(total)); set('dsp-total-n', dspLista.length + ' lançamento' + (dspLista.length === 1 ? '' : 's'));
   set('dsp-pagas', brl(pagas)); set('dsp-apagar', brl(total - pagas));
   const res = recebido - total; const r = document.getElementById('dsp-result'); r.textContent = brl(res); r.style.color = res >= 0 ? 'var(--green)' : 'var(--red)';
-  set('dsp-receb', 'Recebido no mês: ' + brl(recebido));
+  set('dsp-receb', 'Recebido no mês: ' + brl(recebido) + (recebidoPlanos ? ' (planos: ' + brl(recebidoPlanos) + ')' : ''));
   const cats = {}; dspLista.forEach(d => cats[d.categoria] = (cats[d.categoria] || 0) + d.valor);
   document.getElementById('dsp-cats').innerHTML = Object.keys(cats).length ? '<b>Por categoria:</b> ' + Object.keys(cats).sort((a, b) => cats[b] - cats[a]).map(c => esc(c) + ' ' + brl(cats[c])).join(' · ') : '';
   renderDespesas();
