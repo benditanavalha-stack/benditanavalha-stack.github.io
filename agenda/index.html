@@ -1018,11 +1018,7 @@ textarea.form-input{resize:vertical}
               Importar
             </button>
             <input type="file" id="import-xls-input" accept=".xls,.xlsx,.csv" style="display:none" onchange="importarClientes(this)">
-            <button class="btn btn-ghost">Exportar</button>
-            <button class="btn btn-primary">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-              Novo Cliente
-            </button>
+            <button class="btn btn-ghost" onclick="exportarClientes()">Exportar</button>
           </div>
         </div>
         <div id="cli-selbar" style="display:none;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;padding:10px 14px;border-radius:12px;background:rgba(238,98,21,.12);border:1px solid rgba(238,98,21,.35);font-size:13px">
@@ -3409,6 +3405,14 @@ function exportarFinanceiro() {
   const csv = '﻿' + linhas.map(l => l.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(';')).join('\r\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
   a.download = 'resumo-financeiro-' + (finVistaAtual === 'todos' ? 'todos-os-anos' : document.getElementById('fin-ano').value) + '.csv'; a.click();
+}
+function exportarClientes() {
+  const bq = document.getElementById('busca-cliente'), l = bq && bq.value ? buscarClientes(bq.value) : clientesDB;
+  if (!l.length) { showToast('Nada para exportar'); return; }
+  const linhas = [['Nome', 'Telefone', 'E-mail', 'Atendimentos', 'Receita total', 'Observações']].concat(l.map(c => [c.nome, c.telefone, c.email, c.total_visitas || 0, Number(c.total_gasto || 0).toFixed(2).replace('.', ','), c.observacoes]));
+  const csv = '\ufeff' + linhas.map(x => x.map(v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"').join(';')).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'clientes.csv'; a.click(); showToast('✓ ' + l.length + ' clientes exportados');
 }
 function avisoV9(msg) { return /desconhecida/i.test(msg) ? 'Atualize o código no Apps Script (versão 9) e publique uma nova versão da implantação "Agenda".' : msg; }
 
