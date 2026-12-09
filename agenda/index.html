@@ -1021,10 +1021,16 @@ textarea.form-input{resize:vertical}
             </button>
           </div>
         </div>
+        <div id="cli-selbar" style="display:none;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;padding:10px 14px;border-radius:12px;background:rgba(238,98,21,.12);border:1px solid rgba(238,98,21,.35);font-size:13px">
+          <span id="cli-seltxt"></span>
+          <div style="display:flex;gap:8px"><button class="btn btn-ghost" style="padding:5px 12px;font-size:12px" onclick="cliLimparSel()">Limpar seleção</button>
+          <button class="btn" style="padding:5px 12px;font-size:12px;background:#D03030;color:#fff;border:1px solid #D03030" onclick="cliExcluir([...cliSel])">Deletar selecionados</button></div>
+        </div>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
+                <th style="width:34px"><input type="checkbox" id="cli-todos" title="Selecionar todos desta página" onchange="cliMarcarPagina(this.checked)" style="width:17px;height:17px;cursor:pointer"></th>
                 <th>Cliente</th>
                 <th class="hide-mobile">Telefone</th>
                 <th>Atendimentos</th>
@@ -2437,24 +2443,60 @@ function renderClientesTable(list, busca, manterPagina) {
   if (bp) { bp.disabled = cliPagina >= paginas - 1; bp.style.opacity = bp.disabled ? .4 : 1; }
   if (!list.length) {
     tbody.innerHTML = busca
-      ? '<tr><td colspan="6" style="text-align:center;padding:40px;color:var(--text-3)">Nenhum cliente encontrado para "' + esc(busca) + '".</td></tr>'
-      : '<tr><td colspan="6" style="text-align:center;padding:40px;color:var(--text-3)">Nenhum cliente cadastrado ainda.<br><small>Use o botão Importar para trazer sua base, ou crie o primeiro agendamento.</small></td></tr>';
+      ? '<tr><td colspan="7" style="text-align:center;padding:40px;color:var(--text-3)">Nenhum cliente encontrado para "' + esc(busca) + '".</td></tr>'
+      : '<tr><td colspan="7" style="text-align:center;padding:40px;color:var(--text-3)">Nenhum cliente cadastrado ainda.<br><small>Use o botão Importar para trazer sua base, ou crie o primeiro agendamento.</small></td></tr>';
     return;
   }
   tbody.innerHTML = list.slice(ini, fim).map((c, i) => {
     const initial = (c.nome || '?')[0].toUpperCase();
     const color = AVATAR_COLORS[i % AVATAR_COLORS.length];
     const tel = c.telefone ? c.telefone.replace(/(\d{2})(\d{4,5})(\d{4})/, '($1) $2-$3') : '—';
-    return `<tr>
+    return `<tr${cliSel.has(String(c.id)) ? ' style="background:rgba(238,98,21,.08)"' : ''}>
+      <td><input type="checkbox" class="cli-chk" data-id="${esc(c.id)}" ${cliSel.has(String(c.id)) ? 'checked' : ''} onchange="cliMarcar(this)" style="width:17px;height:17px;cursor:pointer"></td>
       <td><div class="client-cell"><div class="cav" style="background:${color}">${esc(initial)}</div>
         <div><div class="client-name">${esc(c.nome)}</div><div class="client-email">${esc(c.email)}</div></div></div></td>
       <td class="hide-mobile">${esc(tel)}</td>
       <td>${c.total_visitas || '—'}</td>
       <td>${c.total_gasto ? 'R$'+Number(c.total_gasto).toLocaleString('pt-BR') : '—'}</td>
       <td><span class="badge bg">Ativo</span></td>
-      <td><button class="btn btn-ghost" style="padding:4px 10px;font-size:12px" onclick="verCliente('${esc(c.id)}')">Ver</button></td>
+      <td style="white-space:nowrap"><button class="btn btn-ghost" style="padding:4px 10px;font-size:12px" onclick="verCliente('${esc(c.id)}')">Ver</button>
+        <button class="btn" style="padding:4px 10px;font-size:12px;margin-left:4px;background:rgba(220,64,64,.08);color:#D03030;border:1px solid rgba(220,64,64,.3)" onclick="cliExcluir(['${esc(c.id)}'])">Deletar</button></td>
     </tr>`;
   }).join('');
+  cliAtualizarSel();
+}
+const cliSel = new Set();
+function cliMarcar(chk) {
+  if (chk.checked) cliSel.add(chk.dataset.id); else cliSel.delete(chk.dataset.id);
+  chk.closest('tr').style.background = chk.checked ? 'rgba(238,98,21,.08)' : '';
+  cliAtualizarSel();
+}
+function cliMarcarPagina(on) {
+  document.querySelectorAll('#clientes-tbody .cli-chk').forEach(c => { c.checked = on; cliMarcar(c); });
+}
+function cliLimparSel() { cliSel.clear(); renderClientesTable(cliLista, cliBusca, true); }
+function cliAtualizarSel() {
+  const bar = document.getElementById('cli-selbar'); if (!bar) return;
+  bar.style.display = cliSel.size ? 'flex' : 'none';
+  document.getElementById('cli-seltxt').innerHTML = '<b>' + cliSel.size + '</b> cliente' + (cliSel.size === 1 ? ' selecionado' : 's selecionados');
+  const chks = [...document.querySelectorAll('#clientes-tbody .cli-chk')], todos = document.getElementById('cli-todos');
+  if (todos) { todos.checked = chks.length > 0 && chks.every(c => c.checked); todos.indeterminate = !todos.checked && chks.some(c => c.checked); }
+}
+async function cliExcluir(ids) {
+  ids = ids.filter(Boolean); if (!ids.length) return;
+  const nomes = ids.map(id => (clientesDB.find(c => String(c.id) === String(id)) || {}).nome).filter(Boolean);
+  const comPlano = plCarregado ? nomes.filter((n, i) => assinaturaDoCliente(ids[i])) : [];
+  const msg = ids.length === 1 ? 'Deletar o cliente "' + nomes[0] + '"?' : 'Deletar ' + ids.length + ' clientes?\n\n' + nomes.slice(0, 10).join(', ') + (nomes.length > 10 ? ' e mais ' + (nomes.length - 10) + '…' : '');
+  if (!confirm(msg + (comPlano.length ? '\n\n⚠️ Tem plano de assinatura ativo: ' + comPlano.join(', ') : '') + '\n\nO histórico de atendimentos continua guardado na agenda. Esta ação não pode ser desfeita.')) return;
+  try {
+    const r = await api('excluirClientes', { ids });
+    ids.forEach(id => cliSel.delete(String(id)));
+    const fora = new Set(ids.map(String));
+    clientesDB = clientesDB.filter(c => !fora.has(String(c.id)));
+    const bq = document.getElementById('busca-cliente');
+    renderClientesTable(bq && bq.value ? buscarClientes(bq.value) : clientesDB, bq && bq.value, true);
+    showToast('✓ ' + r.excluidos + ' cliente' + (r.excluidos === 1 ? ' deletado' : 's deletados'));
+  } catch(e) { showToast('❌ ' + (/desconhecida/i.test(e.message) ? 'Atualize o código no Apps Script (versão 11) e publique uma nova versão da implantação "Agenda".' : e.message), 9000); }
 }
 
 let fichaAtual = null;
