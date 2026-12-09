@@ -708,6 +708,9 @@ textarea.form-input{resize:vertical}
   #page-despesas .stats-row{ grid-template-columns:1fr 1fr !important; }
 }
 
+/* Melhores clientes */
+.mc-stats{grid-template-columns:repeat(4,1fr)}
+@media (max-width:900px){.mc-stats{grid-template-columns:1fr 1fr}}
 /* Planos de assinatura */
 .pl-stats{grid-template-columns:repeat(4,1fr)}
 .pl-planos{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
@@ -1387,40 +1390,41 @@ textarea.form-input{resize:vertical}
 
       <!-- ══ MELHORES CLIENTES ══ -->
       <div class="page" id="page-melhores">
-        <div class="stats-row" style="grid-template-columns:repeat(2,1fr);margin-bottom:20px">
-          <div class="stat-card">
-            <div class="stat-label">Total de Clientes</div>
-            <div class="stat-val">1.124</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-label">Novos (12 meses)</div>
-            <div class="stat-val">14</div>
-            <div class="stat-sub stat-up">↑ 8% vs. período anterior</div>
-          </div>
+        <div class="stats-row mc-stats" style="margin-bottom:20px">
+          <div class="stat-card"><div class="stat-label">Total de clientes</div><div class="stat-val" id="mc-total">–</div><div class="stat-sub">cadastrados</div></div>
+          <div class="stat-card"><div class="stat-label">Atendidos no período</div><div class="stat-val" id="mc-atend">–</div><div class="stat-sub" id="mc-atend-sub"></div></div>
+          <div class="stat-card"><div class="stat-label">Novos no período</div><div class="stat-val" id="mc-novos">–</div><div class="stat-sub">1ª visita no período</div></div>
+          <div class="stat-card"><div class="stat-label">Receita no período</div><div class="stat-val" id="mc-receita">–</div><div class="stat-sub" id="mc-ticket"></div></div>
         </div>
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px">
-          <select class="form-input" style="width:auto;padding:7px 12px;max-width:260px">
-            <option>Últimos 12 meses (08/11/25 – 08/11/26)</option>
-            <option>Este mês</option>
-            <option>Este ano</option>
+          <select id="mc-periodo" class="form-input" style="width:auto;padding:7px 12px;max-width:260px" onchange="renderMelhores()">
+            <option value="todos">Todos os tempos</option>
+            <option value="12m" selected>Últimos 12 meses</option>
+            <option value="ano">Este ano</option>
+            <option value="anoant">Ano passado</option>
+            <option value="mes">Este mês</option>
+            <option value="mesant">Mês passado</option>
           </select>
-          <div style="display:flex;gap:8px">
-            <select class="form-input" style="width:auto;padding:7px 12px">
-              <option>Por Receita</option>
-              <option>Por Atendimentos</option>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <select id="mc-ordem" class="form-input" style="width:auto;padding:7px 12px" onchange="renderMelhores()">
+              <option value="receita">Por Receita</option>
+              <option value="atend">Por Atendimentos</option>
+              <option value="ticket">Por Ticket médio</option>
             </select>
-            <button class="btn btn-ghost">Exportar</button>
+            <select id="mc-top" class="form-input" style="width:auto;padding:7px 12px" onchange="renderMelhores()">
+              <option value="30">Top 30</option><option value="100">Top 100</option><option value="0">Todos</option>
+            </select>
+            <button class="btn btn-ghost" onclick="exportarMelhores()">Exportar</button>
           </div>
         </div>
         <div class="table-wrap">
-          <div style="text-align:center;padding:12px;border-bottom:1px solid var(--border);font-size:11px;color:var(--text-3)">
-            Top 30 melhores clientes por receita · 08/11/25 a 08/11/26
-          </div>
+          <div id="mc-titulo" style="text-align:center;padding:12px;border-bottom:1px solid var(--border);font-size:12px;color:var(--text-2)">Carregando…</div>
           <table>
-            <thead><tr><th>#</th><th>Nome</th><th>Receita</th><th class="hide-sm">Atendimentos</th></tr></thead>
-            <tbody id="rank-tbody"></tbody>
+            <thead><tr><th>#</th><th>Nome</th><th>Receita</th><th>Atend.</th><th class="hide-sm">Ticket médio</th><th class="hide-sm">Última visita</th></tr></thead>
+            <tbody id="rank-tbody"><tr><td colspan="6" style="text-align:center;padding:30px;color:var(--text-3)">Carregando…</td></tr></tbody>
           </table>
         </div>
+        <div style="font-size:12px;color:var(--text-3);margin-top:10px">Conta os atendimentos já realizados (pagos ou pendentes), sem cancelados e faltas. Clique no nome para abrir a ficha.</div>
       </div>
 
       <!-- ══ CONFIGURAÇÕES ══ -->
@@ -1880,7 +1884,7 @@ const pages = {
   profissionais:{ title: 'Profissionais',         action: null,                    page: 'profissionais' },
   performance:  { title: 'Performance',           action: null,                    page: 'performance' },
   despesas:     { title: 'Despesas',              action: 'Adicionar Despesa',     page: 'despesas' },
-  melhores:     { title: 'Melhores Clientes',     action: 'Exportar',              page: 'melhores' },
+  melhores:     { title: 'Melhores Clientes',     action: null,                    page: 'melhores' },
   config:       { title: 'Configurações',         action: null,                    page: 'config' },
   suporte:      { title: 'Suporte',               action: null,                    page: 'suporte' },
   comandas:     { title: 'Comandas',              action: null,                    page: 'comandas' },
@@ -1889,25 +1893,6 @@ const pages = {
   produtos:     { title: 'Produtos & Estoque',    action: null,                    page: 'produtos' },
 };
 
-// Ranking data
-const rankData = [
-  ['João Silva','R$ 2.615',12],['Pedro Costa','R$ 2.145',10],['Rafael Lima','R$ 995',9],
-  ['Bruno Vivenda Da Vila','R$ 520',7],['Humberto Vido','R$ 465',6],
-  ['Washington Santos','R$ 405',5],['Joel Ferreira','R$ 380',5],['Rafael Gil','R$ 370',5],
-  ['Ronaldo Soldesi','R$ 360',4],['Carmo','R$ 345',4],['Junior Bueno','R$ 320',4],
-  ['Antonio Terlizzi','R$ 310',4],['Rafael Charutti','R$ 305',4],['Gustavo Meira','R$ 290',3],
-  ['Lucas Pereira','R$ 275',3],['Carlos Mendez','R$ 260',3],['Fernando Santos','R$ 250',3],
-  ['Rodrigo Lima','R$ 240',3],['Diego Costa','R$ 230',3],['Eduardo Neves','R$ 220',2],
-];
-function buildRanking() {
-  const tbody = document.getElementById('rank-tbody');
-  if (!tbody) return;
-  tbody.innerHTML = rankData.map((r, i) => {
-    const cls = i===0?'g1':i===1?'g2':i===2?'g3':'';
-    return `<tr><td><span class="rank-num ${cls}">${i+1}°</span></td><td style="font-weight:600">${r[0]}</td><td style="font-weight:700;color:var(--green)">${r[1]}</td><td class="hide-sm">${r[2]}</td></tr>`;
-  }).join('');
-}
-buildRanking();
 
 let paginaAtual = 'agenda';
 function nav(key, el) {
@@ -1932,6 +1917,7 @@ function nav(key, el) {
     if (cfg.page === 'produtos' && typeof carregarProdutos === 'function' && SESSAO) carregarProdutos();
     if (cfg.page === 'despesas' && typeof carregarDespesas === 'function' && SESSAO) carregarDespesas();
     if (cfg.page === 'planos' && typeof carregarPlanos === 'function' && SESSAO) carregarPlanos();
+    if (cfg.page === 'melhores' && typeof carregarMelhores === 'function' && SESSAO) carregarMelhores();
   } else {
     document.getElementById('topbar-title').textContent = key;
     document.getElementById('page-placeholder').classList.add('active');
@@ -3253,6 +3239,69 @@ async function excluirProdutoUI(id) {
   if (!confirm('Deletar o produto "' + p.nome + '"?\n\nSe ele já foi vendido em comandas, será apenas desativado.')) return;
   try { const r = await api('excluirProduto', { id }); showToast(r.excluido ? '✓ Produto deletado' : '✓ Produto já vendido: foi desativado', 6000); carregarProdutos(); }
   catch(e) { showToast('❌ ' + avisoV9(e.message), 8000); }
+}
+// ── Melhores clientes (dados reais, qualquer período) ──
+let mcTodos = null, mcCarregadoEm = 0, mcRank = [];
+async function carregarMelhores() {
+  if (!mcTodos || Date.now() - mcCarregadoEm > 5 * 60000) {
+    document.getElementById('mc-titulo').textContent = 'Carregando todo o histórico…';
+    try { mcTodos = await api('agendamentos', { de: new Date(2000, 0, 1).toISOString(), ate: new Date().toISOString() }); mcCarregadoEm = Date.now(); }
+    catch(e) { showToast('❌ ' + e.message, 8000); mcTodos = []; }
+  }
+  renderMelhores();
+}
+function mcIntervalo(p) {
+  const h = new Date(), y = h.getFullYear(), m = h.getMonth();
+  if (p === 'todos') return [new Date(2000, 0, 1), h, 'todos os tempos'];
+  if (p === 'ano') return [new Date(y, 0, 1), h, 'este ano (' + y + ')'];
+  if (p === 'anoant') return [new Date(y - 1, 0, 1), new Date(y, 0, 1), 'ano passado (' + (y - 1) + ')'];
+  if (p === 'mes') return [new Date(y, m, 1), h, NOMES_MES[m] + ' ' + y];
+  if (p === 'mesant') { const i = new Date(y, m - 1, 1); return [i, new Date(y, m, 1), NOMES_MES[i.getMonth()] + ' ' + i.getFullYear()]; }
+  const i = new Date(h); i.setFullYear(y - 1);
+  return [i, h, i.toLocaleDateString('pt-BR') + ' a ' + h.toLocaleDateString('pt-BR')];
+}
+function renderMelhores() {
+  if (!mcTodos) return;
+  const [ini, fim, rotulo] = mcIntervalo(document.getElementById('mc-periodo').value);
+  const ordem = document.getElementById('mc-ordem').value, top = Number(document.getElementById('mc-top').value);
+  const validos = mcTodos.filter(a => { const s = situacao(a); return s === 'pago' || s === 'pendente'; });
+  const chave = a => a.cliente_id ? 'i:' + a.cliente_id : 'n:' + String(a.cliente_nome || '').trim().toLowerCase();
+  const primeira = {};
+  validos.forEach(a => { const k = chave(a), t = new Date(a.data_hora).getTime(); if (!(k in primeira) || t < primeira[k]) primeira[k] = t; });
+  const g = {};
+  validos.forEach(a => {
+    const t = new Date(a.data_hora).getTime(); if (t < ini.getTime() || t >= fim.getTime() + 1) return;
+    const k = chave(a); if (!String(a.cliente_nome || '').trim()) return;
+    const x = g[k] || (g[k] = { id: a.cliente_id || '', nome: a.cliente_nome, receita: 0, n: 0, ultima: 0 });
+    x.receita += Number(a.valor || 0); x.n++; if (t > x.ultima) x.ultima = t;
+  });
+  mcRank = Object.keys(g).map(k => Object.assign(g[k], { ticket: g[k].receita / g[k].n, novo: primeira[k] >= ini.getTime() }));
+  const f = { receita: (a, b) => b.receita - a.receita || b.n - a.n, atend: (a, b) => b.n - a.n || b.receita - a.receita, ticket: (a, b) => b.ticket - a.ticket || b.n - a.n }[ordem];
+  mcRank.sort(f);
+  const receita = mcRank.reduce((t, x) => t + x.receita, 0), atend = mcRank.reduce((t, x) => t + x.n, 0);
+  const set = (id, v) => document.getElementById(id).textContent = v;
+  set('mc-total', clientesDB.length.toLocaleString('pt-BR'));
+  set('mc-atend', mcRank.length.toLocaleString('pt-BR')); set('mc-atend-sub', atend.toLocaleString('pt-BR') + ' atendimentos');
+  set('mc-novos', mcRank.filter(x => x.novo).length.toLocaleString('pt-BR'));
+  set('mc-receita', brl(receita)); set('mc-ticket', 'ticket médio ' + brl(atend ? receita / atend : 0));
+  const lista = top ? mcRank.slice(0, top) : mcRank;
+  const nomeOrdem = { receita: 'receita', atend: 'atendimentos', ticket: 'ticket médio' }[ordem];
+  set('mc-titulo', (top ? 'Top ' + Math.min(top, mcRank.length) : 'Todos os ' + mcRank.length) + ' clientes por ' + nomeOrdem + ' · ' + rotulo);
+  const tb = document.getElementById('rank-tbody');
+  tb.innerHTML = !lista.length ? '<tr><td colspan="6" style="text-align:center;padding:30px;color:var(--text-3)">Nenhum atendimento neste período.</td></tr>' : lista.map((r, i) => {
+    const cls = i === 0 ? 'g1' : i === 1 ? 'g2' : i === 2 ? 'g3' : '';
+    const nome = r.id && clientesDB.find(c => String(c.id) === String(r.id)) ? `<a href="#" onclick="verCliente('${esc(r.id)}');return false" style="color:inherit;text-decoration:none;font-weight:600">${esc(r.nome)}</a>` : `<span style="font-weight:600">${esc(r.nome)}</span>`;
+    return `<tr><td><span class="rank-num ${cls}">${i + 1}°</span></td><td>${nome}${r.novo && document.getElementById('mc-periodo').value !== 'todos' ? ' <span class="badge bg" style="font-size:10px">novo</span>' : ''}</td>
+      <td style="font-weight:700;color:var(--green)">${brl(r.receita)}</td><td>${r.n}</td><td class="hide-sm">${brl(r.ticket)}</td><td class="hide-sm">${new Date(r.ultima).toLocaleDateString('pt-BR')}</td></tr>`;
+  }).join('');
+}
+function exportarMelhores() {
+  if (!mcRank.length) { showToast('Nada para exportar'); return; }
+  const top = Number(document.getElementById('mc-top').value), l = top ? mcRank.slice(0, top) : mcRank;
+  const linhas = [['Posição', 'Cliente', 'Receita', 'Atendimentos', 'Ticket médio', 'Última visita']].concat(l.map((r, i) => [i + 1, r.nome, r.receita.toFixed(2).replace('.', ','), r.n, r.ticket.toFixed(2).replace('.', ','), new Date(r.ultima).toLocaleDateString('pt-BR')]));
+  const csv = '\ufeff' + linhas.map(x => x.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(';')).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'melhores-clientes-' + document.getElementById('mc-periodo').value + '.csv'; a.click();
 }
 function avisoV9(msg) { return /desconhecida/i.test(msg) ? 'Atualize o código no Apps Script (versão 9) e publique uma nova versão da implantação "Agenda".' : msg; }
 
