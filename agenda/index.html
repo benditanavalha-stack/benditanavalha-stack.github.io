@@ -3302,7 +3302,18 @@ function renderAssinantes() {
   if (q) l = l.filter(a => (a.cliente_nome + ' ' + a.plano_nome).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().includes(q));
   l.sort((x, y) => (x.status === 'cancelada') - (y.status === 'cancelada') || new Date(x.vencimento) - new Date(y.vencimento));
   const tb = document.getElementById('pl-tbody');
-  if (!l.length) { tb.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:30px;color:var(--text-3)">${plDados.assinaturas.length ? 'Ninguém neste filtro.' : 'Nenhum assinante ainda. Clique em "+ Novo assinante".'}</td></tr>`; return; }
+  // com busca: mostra também os clientes cadastrados que ainda não são assinantes
+  let extras = '';
+  if (q) {
+    const norm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const jaAss = new Set(plDados.assinaturas.filter(a => a.status === 'ativa').map(a => a.cliente_id));
+    const cs = clientesDB.filter(c => !jaAss.has(c.id) && norm(c.nome).includes(q))
+      .sort((x, y) => norm(x.nome).indexOf(q) - norm(y.nome).indexOf(q) || x.nome.localeCompare(y.nome, 'pt-BR')).slice(0, 30);
+    extras = cs.map(c => `<tr style="opacity:.92"><td><div class="client-cell"><div class="cav" style="background:#8A8580">${esc((c.nome || '?')[0].toUpperCase())}</div><div><div class="client-name">${esc(c.nome)}</div>${c.telefone ? '<div style="font-size:11px;color:var(--text-3)">' + esc(c.telefone) + '</div>' : ''}</div></div></td>
+      <td colspan="3" style="font-size:12px;color:var(--text-3)">Cliente cadastrado · sem plano</td><td><span class="badge" style="background:rgba(100,100,100,.15);color:var(--text-2)">Não assinante</span></td>
+      <td><button class="btn btn-primary" style="padding:3px 10px;font-size:11px" onclick="abrirAssinatura('', '${esc(c.id)}')">+ Assinar plano</button></td></tr>`).join('');
+  }
+  if (!l.length && !extras) { tb.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:30px;color:var(--text-3)">${q ? 'Nenhum cliente encontrado com "' + esc(document.getElementById('pl-busca').value) + '".' : plDados.assinaturas.length ? 'Ninguém neste filtro.' : 'Nenhum assinante ainda. Clique em "+ Novo assinante".'}</td></tr>`; return; }
   tb.innerHTML = l.map((a, i) => {
     const nome = a.cliente_nome || 'Cliente', cheio = a._usos && a.usados >= a._usos;
     const cobrar = a.status === 'ativa' && a._dias <= 3;
@@ -3311,7 +3322,7 @@ function renderAssinantes() {
       <td>${a.status === 'ativa' ? '<b>' + a.usados + '</b><span style="color:var(--text-3)">/' + (a._usos || '∞') + '</span>' + (cheio ? ' ✅' : '') : '–'}</td>
       <td class="hide-sm" style="font-size:12px">${fmtData(a.vencimento)}</td><td>${badgeAss(a)}</td>
       <td style="white-space:nowrap">${cobrar ? `<button class="btn btn-primary" style="padding:3px 10px;font-size:11px" onclick="abrirCobranca('${esc(a.id)}')">Cobrar</button> ` : ''}<button class="btn btn-ghost" style="padding:3px 10px;font-size:11px" onclick="verAssinatura('${esc(a.id)}')">Ver</button></td></tr>`;
-  }).join('');
+  }).join('') + extras;
 }
 function formasHTML(alvo, fn) {
   return FORMAS_PL.map(f => `<button class="btn btn-ghost" data-forma="${f}" onclick="${fn}(this)">${f}</button>`).join('');
@@ -3347,10 +3358,15 @@ async function excluirPlanoUI(id) {
 }
 
 // Assinante
-function abrirAssinatura(id) {
+function abrirAssinatura(id, clienteId) {
   asEdit = id ? plDados.assinaturas.find(a => a.id === id) : null;
   const planos = plDados.planos.filter(p => p.ativo || (asEdit && p.id === asEdit.plano_id));
-  if (!planos.length) { showToast('Crie um plano primeiro (botão "+ Criar plano")', 5000); if (!plCarregado) carregarPlanos(); else abrirPlano(); return; }
+  if (!planos.length) {
+    const inat = plDados.planos.find(p => !p.ativo);
+    if (inat) { showToast('O plano "' + inat.nome + '" está INATIVO. Marque "Plano ativo" e salve.', 7000); abrirPlano(inat.id); }
+    else { showToast('Crie um plano primeiro (botão "+ Criar plano")', 5000); if (!plCarregado) carregarPlanos(); else abrirPlano(); }
+    return;
+  }
   document.getElementById('as-titulo').textContent = asEdit ? 'Editar assinatura' : 'Novo assinante';
   const cli = document.getElementById('as-cliente');
   cli.value = asEdit ? asEdit.cliente_nome : ''; cli.disabled = !!asEdit;
@@ -3368,7 +3384,9 @@ function abrirAssinatura(id) {
   document.getElementById('as-obs').value = asEdit ? asEdit.observacoes : '';
   document.getElementById('av-overlay').style.display = 'none';
   document.getElementById('as-overlay').style.display = 'flex';
-  if (!asEdit) setTimeout(() => cli.focus(), 50);
+  const pre = clienteId ? clientesDB.find(c => c.id === clienteId) : null;
+  if (pre) cli.value = pre.nome;
+  if (!asEdit && !pre) setTimeout(() => cli.focus(), 50);
 }
 function asPlanoMudou() { const p = plDados.planos.find(x => x.id === document.getElementById('as-plano').value); if (p) document.getElementById('as-valor').value = p.preco; }
 async function salvarAssinaturaUI() {
