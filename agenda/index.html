@@ -1577,12 +1577,15 @@ textarea.form-input{resize:vertical}
 
       <!-- ══ COMING SOON: Comandas ══ -->
       <div class="page" id="page-comandas">
-        <div class="coming-soon">
-          <div class="cs-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg></div>
-          <div class="cs-title">Comandas</div>
-          <div class="cs-sub">Registre o consumo dos seus clientes, adicione serviços e produtos em aberto e finalize a conta de forma prática.</div>
-          <span class="cs-tag">Em desenvolvimento</span>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px">
+          <div id="cmd-resumo" style="font-size:13px;color:var(--text-2)"></div>
+          <button class="btn btn-primary" onclick="abrirComanda()">+ Nova comanda</button>
         </div>
+        <div id="cmd-hoje"></div>
+        <div style="font-weight:700;font-size:15px;margin:18px 0 10px">Comandas abertas</div>
+        <div id="cmd-abertas" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px"></div>
+        <div style="font-weight:700;font-size:15px;margin:22px 0 10px">Fechadas hoje</div>
+        <div class="table-wrap"><table><thead><tr><th>Cliente</th><th class="hide-sm">Itens</th><th>Total</th><th>Pagamento</th><th class="hide-sm">Hora</th></tr></thead><tbody id="cmd-fechadas"></tbody></table></div>
       </div>
 
       <!-- ══ COMING SOON: Msgs ══ -->
@@ -1708,6 +1711,51 @@ textarea.form-input{resize:vertical}
 
 
 
+
+<!-- ── Comanda ── -->
+<div id="cmd-overlay" style="display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.45);align-items:flex-start;justify-content:center;padding:24px 12px;overflow-y:auto" onclick="if(event.target===this)fecharEditorComanda()">
+  <div style="background:var(--surface);border-radius:14px;width:100%;max-width:640px;box-shadow:0 10px 40px rgba(0,0,0,.3);overflow:hidden">
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--border)">
+      <div id="cmd-titulo" style="font-weight:700;font-size:18px">Nova comanda</div>
+      <button class="btn btn-ghost" style="padding:4px 10px" onclick="fecharEditorComanda()">✕</button>
+    </div>
+    <div style="padding:14px 20px;display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div><div class="form-label" style="margin-bottom:5px">Cliente</div><input id="cmd-cliente" class="form-input" list="cl-list" placeholder="Nome do cliente"></div>
+      <div><div class="form-label" style="margin-bottom:5px">Profissional</div><select id="cmd-prof" class="form-input"></select></div>
+    </div>
+    <div style="padding:0 20px">
+      <div class="form-label" style="margin-bottom:6px">Itens</div>
+      <div id="cmd-itens" style="border:1px solid var(--border);border-radius:10px;overflow:hidden"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+        <select id="cmd-add-serv" class="form-input" style="flex:1;min-width:180px"></select>
+        <button class="btn btn-ghost" onclick="cmdAddServico()">+ Serviço</button>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+        <input id="cmd-add-desc" class="form-input" placeholder="Produto ou item avulso (ex.: pomada, cerveja)" style="flex:2;min-width:180px">
+        <input id="cmd-add-valor" class="form-input" type="number" step="0.01" min="0" placeholder="R$" style="width:100px">
+        <button class="btn btn-ghost" onclick="cmdAddAvulso()">+ Item</button>
+      </div>
+    </div>
+    <div style="padding:14px 20px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      <div style="display:flex;align-items:center;gap:8px"><span class="form-label" style="margin:0">Desconto R$</span><input id="cmd-desc" class="form-input" type="number" step="0.01" min="0" value="0" style="width:100px" oninput="cmdRender()"></div>
+      <div style="text-align:right"><div id="cmd-subtotal" style="font-size:12px;color:var(--text-2)"></div><div id="cmd-total" style="font-weight:800;font-size:24px"></div></div>
+    </div>
+    <div id="cmd-pagar" style="display:none;padding:12px 20px;background:var(--surface-2);border-top:1px solid var(--border)">
+      <div class="form-label" style="margin-bottom:8px">Forma de pagamento</div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">
+        <button class="btn btn-ghost" onclick="cmdFechar('Pix')">Pix</button><button class="btn btn-ghost" onclick="cmdFechar('Dinheiro')">Dinheiro</button>
+        <button class="btn btn-ghost" onclick="cmdFechar('Débito')">Débito</button><button class="btn btn-ghost" onclick="cmdFechar('Crédito')">Crédito</button>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:14px 20px;border-top:1px solid var(--border)">
+      <button class="btn" id="cmd-cancelar" style="display:none;background:rgba(220,64,64,.08);color:#D03030;border:1px solid rgba(220,64,64,.3)" onclick="cmdCancelar()">Cancelar comanda</button>
+      <div style="display:flex;gap:8px;margin-left:auto">
+        <button class="btn btn-ghost" id="cmd-salvar" onclick="cmdSalvar()">Salvar (deixar aberta)</button>
+        <button class="btn btn-primary" onclick="document.getElementById('cmd-pagar').style.display=''">Fechar conta</button>
+      </div>
+    </div>
+  </div>
+</div>
 <!-- ── Ficha do cliente ── -->
 <div id="ficha-overlay" style="display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.45);align-items:flex-start;justify-content:center;padding:24px 12px;overflow-y:auto" onclick="if(event.target===this)fecharFicha()">
   <div style="background:var(--surface);border-radius:14px;width:100%;max-width:720px;box-shadow:0 10px 40px rgba(0,0,0,.3);overflow:hidden">
@@ -1832,6 +1880,7 @@ function nav(key, el) {
     if (cfg.page === 'cobrancas' && typeof carregarCobrancas === 'function' && SESSAO) carregarCobrancas();
     if (cfg.page === 'profissionais' && typeof carregarProfissionais === 'function' && SESSAO) carregarProfissionais();
     if (cfg.page === 'msgs' && typeof renderMsgs === 'function') renderMsgs();
+    if (cfg.page === 'comandas' && typeof carregarComandas === 'function' && SESSAO) carregarComandas();
   } else {
     document.getElementById('topbar-title').textContent = key;
     document.getElementById('page-placeholder').classList.add('active');
@@ -2895,6 +2944,122 @@ document.getElementById('modal-cliente')?.addEventListener('change', function() 
   const t = document.getElementById('modal-telefone');
   if (c && c.telefone && t && !t.value) t.value = c.telefone;
 });
+
+// ── Comandas ──
+let cmdLista = [], cmdHojeAgs = [], cmdAtual = null;
+const fmtItens = itens => (itens || []).map(i => (i.qtd > 1 ? i.qtd + 'x ' : '') + i.descricao).join(' + ');
+async function carregarComandas() {
+  const ini = new Date(); ini.setHours(0,0,0,0); const fim = new Date(ini); fim.setHours(23,59,59,999);
+  try {
+    [cmdLista, cmdHojeAgs] = await Promise.all([api('comandas', { de: ini.toISOString(), ate: fim.toISOString() }), api('agendamentos', { de: ini.toISOString(), ate: fim.toISOString() })]);
+  } catch(e) {
+    cmdLista = []; cmdHojeAgs = [];
+    showToast('❌ ' + (/desconhecida/i.test(e.message) ? 'Atualize o código no Apps Script (versão 8) para usar as comandas.' : e.message), 8000);
+  }
+  renderComandas();
+}
+function renderComandas() {
+  const abertas = cmdLista.filter(c => c.status === 'aberta');
+  const fechadas = cmdLista.filter(c => c.status === 'fechada');
+  const comComanda = new Set(cmdLista.filter(c => c.status !== 'cancelada').map(c => c.agendamento_id).filter(Boolean));
+  const pendentes = cmdHojeAgs.filter(a => a.status !== 'faltou' && a.pagamento !== 'pago' && !comComanda.has(a.id));
+  const tot = fechadas.reduce((t, c) => t + c.total, 0);
+  const pf = {}; fechadas.forEach(c => pf[c.forma_pagamento] = (pf[c.forma_pagamento] || 0) + c.total);
+  document.getElementById('cmd-resumo').innerHTML = `Hoje: <b>${fechadas.length}</b> fechada${fechadas.length === 1 ? '' : 's'} · <b>${brl(tot)}</b>` + (Object.keys(pf).length ? ' — ' + Object.keys(pf).map(f => esc(f) + ' ' + brl(pf[f])).join(' · ') : '') + ` · <b>${abertas.length}</b> aberta${abertas.length === 1 ? '' : 's'}`;
+  document.getElementById('cmd-hoje').innerHTML = !pendentes.length ? '' : `<div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden">
+    <div style="padding:10px 16px;font-weight:700;background:rgba(238,98,21,.10)">Atendimentos de hoje sem comanda (${pendentes.length})</div>` +
+    pendentes.map(a => `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 16px;border-top:1px solid var(--border-2)">
+      <div style="font-size:13px"><b>${hhmm(new Date(a.data_hora))}</b> · ${esc(a.cliente_nome)} <span style="color:var(--text-2)">· ${esc(a.servico_nome)} · ${brl(a.valor)}</span></div>
+      <button class="btn btn-primary" style="padding:4px 12px;font-size:12px" onclick="abrirComandaDoAgendamento('${esc(a.id)}')">Abrir comanda</button></div>`).join('') + '</div>';
+  document.getElementById('cmd-abertas').innerHTML = !abertas.length ? '<div style="color:var(--text-3);font-size:13px">Nenhuma comanda aberta.</div>' :
+    abertas.map(c => `<div onclick="abrirComanda('${esc(c.id)}')" style="cursor:pointer;background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--orange);border-radius:12px;padding:12px 14px">
+      <div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(c.cliente_nome)}</b><b>${brl(c.total)}</b></div>
+      <div style="font-size:12px;color:var(--text-2);margin-top:4px">${esc(fmtItens(c.itens)) || 'sem itens'}</div>
+      <div style="font-size:11px;color:var(--text-3);margin-top:6px">Aberta às ${hhmm(new Date(c.aberta_em))}${c.profissional_nome ? ' · ' + esc(c.profissional_nome) : ''}</div></div>`).join('');
+  document.getElementById('cmd-fechadas').innerHTML = !fechadas.length ? '<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-3)">Nenhuma comanda fechada hoje.</td></tr>' :
+    fechadas.map(c => `<tr><td><b>${esc(c.cliente_nome)}</b></td><td class="hide-sm" style="font-size:12px">${esc(fmtItens(c.itens))}</td><td><b>${brl(c.total)}</b>${c.desconto ? '<div style="font-size:11px;color:var(--text-3)">desc. ' + brl(c.desconto) + '</div>' : ''}</td><td><span class="badge bg">${esc(c.forma_pagamento)}</span></td><td class="hide-sm">${c.fechada_em ? hhmm(new Date(c.fechada_em)) : ''}</td></tr>`).join('');
+}
+function cmdPrepararSelects() {
+  document.getElementById('cmd-add-serv').innerHTML = '<option value="">Escolha um serviço…</option>' + servicosDB.map(sv => `<option value="${esc(sv.id)}">${esc(sv.nome)} — ${brl(sv.preco)}</option>`).join('');
+  document.getElementById('cmd-prof').innerHTML = '<option value="">—</option>' + profissionaisDB.map(p => `<option value="${esc(p.id)}">${esc(p.nome)}</option>`).join('');
+}
+function abrirComanda(id) {
+  cmdPrepararSelects();
+  const c = id ? cmdLista.find(x => x.id === id) : null;
+  cmdAtual = c ? JSON.parse(JSON.stringify(c)) : { id: '', cliente_nome: '', cliente_id: '', agendamento_id: '', profissional_id: (profissionaisDB[0] || {}).id || '', itens: [], desconto: 0 };
+  document.getElementById('cmd-titulo').textContent = c ? 'Comanda de ' + c.cliente_nome : 'Nova comanda';
+  document.getElementById('cmd-cliente').value = cmdAtual.cliente_nome;
+  document.getElementById('cmd-prof').value = cmdAtual.profissional_id || '';
+  document.getElementById('cmd-desc').value = cmdAtual.desconto || 0;
+  document.getElementById('cmd-cancelar').style.display = c ? '' : 'none';
+  document.getElementById('cmd-pagar').style.display = 'none';
+  cmdRender();
+  document.getElementById('cmd-overlay').style.display = 'flex';
+}
+function abrirComandaDoAgendamento(agId) {
+  const a = cmdHojeAgs.find(x => x.id === agId); if (!a) return;
+  abrirComanda();
+  const sv = servicosDB.find(x => x.id === a.servico_id);
+  cmdAtual = { id: '', cliente_nome: a.cliente_nome, cliente_id: a.cliente_id, agendamento_id: a.id, profissional_id: a.profissional_id || (profissionaisDB[0] || {}).id || '',
+    itens: [{ descricao: sv ? sv.nome : a.servico_nome, qtd: 1, valor: Number(a.valor || (sv && sv.preco) || 0), servico_id: a.servico_id || '' }], desconto: 0 };
+  document.getElementById('cmd-titulo').textContent = 'Comanda de ' + a.cliente_nome;
+  document.getElementById('cmd-cliente').value = a.cliente_nome;
+  document.getElementById('cmd-prof').value = cmdAtual.profissional_id;
+  cmdRender();
+}
+function fecharEditorComanda() { document.getElementById('cmd-overlay').style.display = 'none'; cmdAtual = null; }
+function cmdRender() {
+  if (!cmdAtual) return;
+  const box = document.getElementById('cmd-itens');
+  box.innerHTML = !cmdAtual.itens.length ? '<div style="padding:16px;text-align:center;color:var(--text-3);font-size:13px">Nenhum item ainda. Adicione um serviço ou produto abaixo.</div>' :
+    cmdAtual.itens.map((it, i) => `<div style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-top:${i ? '1px solid var(--border-2)' : 'none'}">
+      <div style="flex:1;font-size:13px;font-weight:600">${esc(it.descricao)}</div>
+      <button class="btn btn-ghost" style="padding:1px 8px" onclick="cmdQtd(${i},-1)">−</button><b style="min-width:18px;text-align:center">${it.qtd}</b><button class="btn btn-ghost" style="padding:1px 8px" onclick="cmdQtd(${i},1)">+</button>
+      <input class="form-input" type="number" step="0.01" min="0" value="${it.valor}" style="width:84px;padding:4px 6px" onchange="cmdAtual.itens[${i}].valor=Number(this.value)||0;cmdRender()">
+      <div style="width:84px;text-align:right;font-weight:700">${brl(it.qtd * it.valor)}</div>
+      <button class="btn btn-ghost" style="padding:1px 8px;color:#D03030" onclick="cmdAtual.itens.splice(${i},1);cmdRender()">✕</button></div>`).join('');
+  const sub = cmdAtual.itens.reduce((t, i) => t + i.qtd * i.valor, 0);
+  const desc = Math.min(sub, Math.max(0, Number(document.getElementById('cmd-desc').value) || 0));
+  cmdAtual.desconto = desc;
+  document.getElementById('cmd-subtotal').textContent = desc ? 'Subtotal ' + brl(sub) + ' − desconto ' + brl(desc) : '';
+  document.getElementById('cmd-total').textContent = 'Total ' + brl(sub - desc);
+}
+function cmdQtd(i, d) { const it = cmdAtual.itens[i]; it.qtd = Math.max(1, Math.min(99, it.qtd + d)); cmdRender(); }
+function cmdAddServico() {
+  const sel = document.getElementById('cmd-add-serv'); const sv = servicosDB.find(x => x.id === sel.value);
+  if (!sv) { showToast('⚠️ Escolha um serviço'); return; }
+  cmdAtual.itens.push({ descricao: sv.nome, qtd: 1, valor: Number(sv.preco) || 0, servico_id: sv.id }); sel.value = ''; cmdRender();
+}
+function cmdAddAvulso() {
+  const d = document.getElementById('cmd-add-desc'), v = document.getElementById('cmd-add-valor');
+  if (!d.value.trim()) { showToast('⚠️ Escreva o nome do item'); return; }
+  cmdAtual.itens.push({ descricao: d.value.trim(), qtd: 1, valor: Number(v.value) || 0 }); d.value = ''; v.value = ''; cmdRender();
+}
+function cmdDados() {
+  const nome = document.getElementById('cmd-cliente').value.trim();
+  const mesmo = cmdAtual.cliente_nome && nome.toLowerCase() === cmdAtual.cliente_nome.toLowerCase();
+  const cli = clientesDB.find(c => (c.nome || '').toLowerCase() === nome.toLowerCase());
+  return { id: cmdAtual.id, cliente_nome: nome, cliente_id: mesmo ? cmdAtual.cliente_id : (cli ? cli.id : ''), agendamento_id: cmdAtual.agendamento_id,
+    profissional_id: document.getElementById('cmd-prof').value, itens: cmdAtual.itens, desconto: cmdAtual.desconto };
+}
+async function cmdSalvar() {
+  const d = cmdDados(); if (!d.cliente_nome) { showToast('⚠️ Informe o cliente'); return; }
+  try { await api('salvarComanda', d); fecharEditorComanda(); showToast('✓ Comanda salva'); carregarComandas(); }
+  catch(e) { showToast('❌ ' + (/desconhecida/i.test(e.message) ? 'Atualize o código no Apps Script (versão 8).' : e.message), 8000); }
+}
+async function cmdFechar(forma) {
+  const d = cmdDados(); if (!d.cliente_nome) { showToast('⚠️ Informe o cliente'); return; }
+  if (!d.itens.length) { showToast('⚠️ A comanda está vazia'); return; }
+  try {
+    await api('fecharComanda', Object.assign(d, { forma }));
+    fecharEditorComanda(); showToast('✓ Conta fechada (' + forma + ')'); carregarComandas();
+  } catch(e) { showToast('❌ ' + (/desconhecida/i.test(e.message) ? 'Atualize o código no Apps Script (versão 8).' : e.message), 8000); }
+}
+async function cmdCancelar() {
+  if (!cmdAtual || !cmdAtual.id || !confirm('Cancelar esta comanda?')) return;
+  try { await api('cancelarComanda', { id: cmdAtual.id }); fecharEditorComanda(); showToast('Comanda cancelada'); carregarComandas(); }
+  catch(e) { showToast('❌ ' + e.message, 8000); }
+}
 
 iniciarLogin();
 </script>
