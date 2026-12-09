@@ -3360,18 +3360,14 @@ async function excluirPlanoUI(id) {
 // Assinante
 function abrirAssinatura(id, clienteId) {
   asEdit = id ? plDados.assinaturas.find(a => a.id === id) : null;
-  const planos = plDados.planos.filter(p => p.ativo || (asEdit && p.id === asEdit.plano_id));
-  if (!planos.length) {
-    const inat = plDados.planos.find(p => !p.ativo);
-    if (inat) { showToast('O plano "' + inat.nome + '" está INATIVO. Marque "Plano ativo" e salve.', 7000); abrirPlano(inat.id); }
-    else { showToast('Crie um plano primeiro (botão "+ Criar plano")', 5000); if (!plCarregado) carregarPlanos(); else abrirPlano(); }
-    return;
-  }
+  // ativos primeiro; inativos também aparecem (são reativados ao salvar)
+  const planos = plDados.planos.slice().sort((a, b) => (b.ativo - a.ativo) || a.preco - b.preco);
+  if (!planos.length) { showToast('Crie um plano primeiro', 4000); if (!plCarregado) carregarPlanos(); else abrirPlano(); return; }
   document.getElementById('as-titulo').textContent = asEdit ? 'Editar assinatura' : 'Novo assinante';
   const cli = document.getElementById('as-cliente');
   cli.value = asEdit ? asEdit.cliente_nome : ''; cli.disabled = !!asEdit;
   document.getElementById('as-clientes-list').innerHTML = asEdit ? '' : clientesDB.map(c => `<option value="${esc(c.nome)}">`).join('');
-  document.getElementById('as-plano').innerHTML = planos.map(p => `<option value="${esc(p.id)}">${esc(p.nome)} — ${brl(p.preco)}</option>`).join('');
+  document.getElementById('as-plano').innerHTML = planos.map(p => `<option value="${esc(p.id)}">${esc(p.nome)} — ${brl(p.preco)}${p.ativo ? '' : ' (inativo: será reativado)'}</option>`).join('');
   if (asEdit) document.getElementById('as-plano').value = asEdit.plano_id;
   document.getElementById('as-valor').value = asEdit ? asEdit.valor : planos[0].preco;
   document.getElementById('as-inicio').value = ymdLocal(new Date());
@@ -3406,6 +3402,8 @@ async function salvarAssinaturaUI() {
   }
   ok.disabled = true;
   try {
+    const plSel = plDados.planos.find(p => p.id === req.plano_id);
+    if (plSel && !plSel.ativo) await api('salvarPlano', { id: plSel.id, nome: plSel.nome, preco: plSel.preco, usos: plSel.usos, servico_ids: plSel.servico_ids, descricao: plSel.descricao, ativo: true });
     await api('salvarAssinatura', req);
     document.getElementById('as-overlay').style.display = 'none';
     showToast(asEdit ? '✓ Assinatura atualizada' : '✓ Assinante cadastrado' + (req.pago ? '' : ' — mensalidade a cobrar'), 5000);
