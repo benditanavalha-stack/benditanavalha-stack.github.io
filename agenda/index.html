@@ -1093,8 +1093,8 @@ textarea.form-input{resize:vertical}
         <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 0;font-size:12px;color:var(--text-3)">
           <span id="clientes-count">Carregando clientes...</span>
           <div style="display:flex;gap:6px">
-            <button class="btn btn-ghost" style="padding:5px 10px;font-size:11px">← Anterior</button>
-            <button class="btn btn-ghost" style="padding:5px 10px;font-size:11px">Próximo →</button>
+            <button class="btn btn-ghost" id="cli-ant" style="padding:5px 10px;font-size:11px" onclick="cliPaginar(-1)">← Anterior</button>
+            <button class="btn btn-ghost" id="cli-prox" style="padding:5px 10px;font-size:11px" onclick="cliPaginar(1)">Próximo →</button>
           </div>
         </div>
       </div>
@@ -2426,20 +2426,36 @@ async function saveAgendamento() {
 // ── Clientes ──
 const AVATAR_COLORS = ['#EE6215','#2D6ED4','#28A060','#7040C8','#0891B2','#D45510'];
 const LIMITE_LISTA = 150;
-function renderClientesTable(list, busca) {
+let cliPagina = 0, cliLista = [], cliBusca = '';
+function cliPaginar(d) {
+  const paginas = Math.max(1, Math.ceil(cliLista.length / LIMITE_LISTA));
+  const nova = Math.min(paginas - 1, Math.max(0, cliPagina + d));
+  if (nova === cliPagina) return;
+  cliPagina = nova; renderClientesTable(cliLista, cliBusca, true);
+  const w = document.querySelector('#page-clientes .table-wrap'); if (w) w.scrollIntoView({ block: 'start', behavior: 'smooth' });
+}
+function renderClientesTable(list, busca, manterPagina) {
   const tbody = document.getElementById('clientes-tbody');
   if (!tbody) return;
+  busca = busca || '';
+  if (!manterPagina && busca !== cliBusca) cliPagina = 0;
+  cliLista = list; cliBusca = busca;
   const counter = document.getElementById('clientes-count');
-  const total = list.length;
+  const total = list.length, paginas = Math.max(1, Math.ceil(total / LIMITE_LISTA));
+  if (cliPagina > paginas - 1) cliPagina = paginas - 1;
+  const ini = cliPagina * LIMITE_LISTA, fim = Math.min(total, ini + LIMITE_LISTA);
   if (counter) counter.textContent = (busca ? total + (total === 1 ? ' cliente encontrado' : ' clientes encontrados') : total + (total === 1 ? ' cliente' : ' clientes'))
-    + (total > LIMITE_LISTA ? ' · mostrando os primeiros ' + LIMITE_LISTA + ' (digite para filtrar)' : '');
+    + (total > LIMITE_LISTA ? ' · mostrando ' + (ini + 1) + '–' + fim + ' (página ' + (cliPagina + 1) + ' de ' + paginas + ')' : '');
+  const ba = document.getElementById('cli-ant'), bp = document.getElementById('cli-prox');
+  if (ba) { ba.disabled = cliPagina === 0; ba.style.opacity = ba.disabled ? .4 : 1; }
+  if (bp) { bp.disabled = cliPagina >= paginas - 1; bp.style.opacity = bp.disabled ? .4 : 1; }
   if (!list.length) {
     tbody.innerHTML = busca
       ? '<tr><td colspan="6" style="text-align:center;padding:40px;color:var(--text-3)">Nenhum cliente encontrado para "' + esc(busca) + '".</td></tr>'
       : '<tr><td colspan="6" style="text-align:center;padding:40px;color:var(--text-3)">Nenhum cliente cadastrado ainda.<br><small>Use o botão Importar para trazer sua base, ou crie o primeiro agendamento.</small></td></tr>';
     return;
   }
-  tbody.innerHTML = list.slice(0, LIMITE_LISTA).map((c, i) => {
+  tbody.innerHTML = list.slice(ini, fim).map((c, i) => {
     const initial = (c.nome || '?')[0].toUpperCase();
     const color = AVATAR_COLORS[i % AVATAR_COLORS.length];
     const tel = c.telefone ? c.telefone.replace(/(\d{2})(\d{4,5})(\d{4})/, '($1) $2-$3') : '—';
