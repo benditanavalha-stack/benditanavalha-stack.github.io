@@ -185,11 +185,14 @@ body{
 .nav-item.active svg,.nav-item:hover svg{opacity:1}
 .nav-badge{
   margin-left:auto;
-  background:rgba(238,98,21,0.25);color:var(--orange);
-  font-size:12.5px;font-weight:700;
-  padding:1px 7px;border-radius:20px;
-  font-family:var(--font-display);
+  background:var(--orange);color:#fff;
+  font-size:13px;font-weight:800;line-height:1;
+  min-width:26px;height:24px;padding:0 7px;border-radius:12px;
+  display:inline-flex;align-items:center;justify-content:center;
+  box-shadow:0 0 0 2px rgba(255,255,255,.9);
+  font-family:var(--font-display);font-variant-numeric:tabular-nums;
 }
+.nav-badge:empty{display:none}
 
 /* Sidebar footer */
 .sidebar-footer{
@@ -802,12 +805,12 @@ textarea.form-input{resize:vertical}
         <div class="nav-item active" onclick="nav('agenda',this)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
           Agenda
-          <span class="nav-badge">18</span>
+          <span class="nav-badge" id="badge-agenda" title="Atendimentos de hoje"></span>
         </div>
         <div class="nav-item" onclick="nav('cobrancas',this)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
           Cobranças
-          <span class="nav-badge" style="background:rgba(238,98,21,.85)">3</span>
+          <span class="nav-badge" id="badge-cob" title="Atendimentos sem baixa neste mês"></span>
         </div>
         <div class="nav-item" onclick="nav('comandas',this)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10,9 9,9 8,9"/></svg>
@@ -2144,8 +2147,19 @@ function getMonday(date) {
 }
 
 // Serviços, profissionais e clientes vêm juntos numa chamada só
+async function atualizarBadges() {
+  try {
+    const h = new Date(), ini = new Date(h.getFullYear(), h.getMonth(), 1), fim = new Date(h.getFullYear(), h.getMonth() + 1, 1);
+    const l = await api('agendamentos', { de: ini.toISOString(), ate: fim.toISOString() });
+    const hoje = l.filter(a => new Date(a.data_hora).toDateString() === h.toDateString() && a.status !== 'faltou').length;
+    const pend = l.filter(a => situacao(a) === 'pendente').length;
+    document.getElementById('badge-agenda').textContent = hoje || '';
+    document.getElementById('badge-cob').textContent = pend || '';
+  } catch(e) {}
+}
 async function carregarDados() {
   const d = await api('dados');
+  setTimeout(atualizarBadges, 300);
   servicosDB = d.servicos || [];
   profissionaisDB = d.profissionais || [];
   clientesDB = d.clientes || [];
@@ -2659,6 +2673,7 @@ async function carregarCobrancas() {
   set('cob-pend', brl(soma(pend))); set('cob-pend-n', pend.length + ' sem baixa');
   set('cob-futuro', brl(soma(fut))); set('cob-futuro-n', fut.length + ' agendados');
   renderCobrancas();
+  atualizarBadges();
 }
 function renderCobrancas() {
   const tb = document.getElementById('cob-tbody'); if (!tb) return;
