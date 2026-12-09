@@ -4,7 +4,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@400;500;600&display=swap">
 <meta name="robots" content="noindex, nofollow">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#3D3E40">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 
 <style>
@@ -536,7 +539,7 @@ select.form-input{cursor:pointer}
 textarea.form-input{resize:vertical}
 .form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 /* ── Modal ── */
-.modal-overlay{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity .2s}
+.modal-overlay{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity .2s}
 .modal-overlay.open{opacity:1;pointer-events:all}
 .modal{background:var(--surface);border-radius:var(--r-lg);width:100%;max-width:460px;max-height:90vh;overflow-y:auto;transform:translateY(12px);transition:transform .2s;box-shadow:0 24px 64px rgba(0,0,0,.25)}
 .modal-overlay.open .modal{transform:none}
@@ -645,7 +648,7 @@ textarea.form-input{resize:vertical}
 /* ── Today marker ── */
 .wg-day-header.today .wg-dnum{background:var(--orange);color:#fff;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;margin:0 auto}
 /* ── Toast ── */
-.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(16px);background:var(--text);color:var(--bg);padding:9px 18px;border-radius:20px;font-size:13px;font-weight:500;opacity:0;pointer-events:none;transition:all .2s;z-index:400;white-space:nowrap}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(16px);background:var(--text);color:var(--bg);padding:9px 18px;border-radius:20px;font-size:13px;font-weight:500;opacity:0;pointer-events:none;transition:all .2s;z-index:9700;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 /* ── Mobile helpers ── */
 @media (max-width:600px) {
@@ -657,7 +660,7 @@ textarea.form-input{resize:vertical}
   .sub-plans-list { grid-template-columns: 1fr !important }
 }
 /* Mobile */
-@media (max-width:768px){
+@media (max-width:900px){
   .sidebar{
     position:fixed;left:-100%;z-index:200;
     transition:left .25s;width:264px;
@@ -678,7 +681,18 @@ textarea.form-input{resize:vertical}
   .content{padding-bottom:88px !important}
   #topbar-action{display:none}
 }
-@media (min-width:769px){.mob-menu-btn{display:none}}
+@media (min-width:901px){.mob-menu-btn{display:none}}
+
+/* Celular e tablet: evita zoom automático do iPhone ao tocar nos campos, toast acima da barra inferior */
+@media (max-width:900px){
+  input, select, textarea, .form-input { font-size:16px !important; }
+  .toast{ bottom:84px; }
+  .table-wrap{ overflow-x:auto; -webkit-overflow-scrolling:touch; }
+  #ficha-overlay > div > div[style*="grid-template-columns:1fr 1fr"],
+  #cmd-overlay > div > div[style*="grid-template-columns:1fr 1fr"]{ grid-template-columns:1fr !important; }
+  #ficha-stats{ grid-template-columns:1fr 1fr !important; }
+  #page-despesas .stats-row{ grid-template-columns:1fr 1fr !important; }
+}
 </style>
 
 <!-- ── PIN Login ── -->
@@ -2415,7 +2429,7 @@ async function saveAgendamento() {
     var telModal = (document.getElementById('modal-telefone')?.value || '').trim();
     var novoAg = await api('salvarAgendamento', {
       cliente_nome: clienteNome, servico_id: servicoId, profissional_id: profId || '', telefone: telModal,
-      data_hora: new Date(`${data}T${hora}:00`).toISOString(), observacoes: obs
+      data_hora: dataLocal(data, hora).toISOString(), observacoes: obs
     });
   } catch(e) { showToast('❌ ' + e.message, 6000); _salvando = false; return; }
   _salvando = false;
@@ -3291,7 +3305,7 @@ async function salvarDespesaUI(extra) {
   const dt = document.getElementById('dsp-data').value;
   try {
     await api('salvarDespesa', Object.assign({ id: dspEdit ? dspEdit.id : '', descricao: document.getElementById('dsp-desc').value, valor: document.getElementById('dsp-valor').value,
-      data: new Date(dt + 'T12:00:00').toISOString(), categoria: document.getElementById('dsp-cat').value, pago: document.getElementById('dsp-pago').checked,
+      data: dataLocal(dt, '12:00').toISOString(), categoria: document.getElementById('dsp-cat').value, pago: document.getElementById('dsp-pago').checked,
       forma_pagamento: document.getElementById('dsp-forma').value, observacoes: document.getElementById('dsp-obs').value }, extra || {}));
     document.getElementById('dsp-overlay').style.display = 'none'; showToast('✓ Despesa salva'); carregarDespesas();
   } catch(e) { showToast('❌ ' + avisoV9(e.message), 8000); }
@@ -3319,6 +3333,12 @@ function novoCliente() {
   document.getElementById('ficha-hist').innerHTML = '<div style="padding:20px;text-align:center;color:var(--text-3)">Preencha os dados e clique em Salvar alterações.</div>';
   document.getElementById('ficha-overlay').style.display = 'flex';
   setTimeout(() => document.getElementById('ficha-nome').focus(), 50);
+}
+
+// Monta a data no fuso do aparelho (evita diferença entre navegadores, ex.: Safari antigo)
+function dataLocal(ymd, hm) {
+  const [y, m, d] = String(ymd).split('-').map(Number), [h, mi] = String(hm || '00:00').split(':').map(Number);
+  return new Date(y, (m || 1) - 1, d || 1, h || 0, mi || 0, 0, 0);
 }
 
 iniciarLogin();
