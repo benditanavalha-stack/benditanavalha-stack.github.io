@@ -1287,6 +1287,8 @@ textarea.form-input{resize:vertical}
               <div class="pf-box"><span style="font-size:18px">✂️</span><div><div class="pf-num" id="pf-atend">–</div><div class="pf-lab" id="pf-atend-l">atendimentos</div></div></div>
               <div class="pf-box"><span style="font-size:18px">👤</span><div><div class="pf-num" id="pf-cli">–</div><div class="pf-lab" id="pf-cli-l">clientes</div></div></div>
               <div class="pf-box"><span style="font-size:18px">⏱️</span><div><div class="pf-num" id="pf-horas">–</div><div class="pf-lab" id="pf-horas-l">atendidas</div></div></div>
+              <div class="pf-box"><span style="font-size:18px">🗓️</span><div><div class="pf-num" id="pf-semana">–</div><div class="pf-lab" id="pf-semana-l">horas abertas por semana</div></div></div>
+              <div class="pf-box"><span style="font-size:18px">📊</span><div><div class="pf-num" id="pf-semana-at">–</div><div class="pf-lab" id="pf-semana-at-l">atendidas por semana (média)</div></div></div>
             </div>
             <div class="pf-vazia">
               <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap">
@@ -3511,6 +3513,11 @@ async function carregarPerformance() {
   set('pf-dias', diasTrab); set('pf-dias-l', 'dias trabalhados de ' + diasAbertos);
   set('pf-atend', feitos.length); set('pf-cli', clientes); set('pf-horas', pfHoras(ocupado));
   set('pf-vazia', aberto ? pfHoras(vazio) : '–');
+  const minSemana = 6 * ((HORA_ALMOCO - EXPED_INI) + (EXPED_FIM - HORA_ALMOCO - 1)) * 60;   // seg–sáb
+  set('pf-semana', pfHoras(minSemana * cadeiras)); set('pf-semana-l', 'horas abertas por semana' + (cadeiras > 1 ? ' (' + cadeiras + ' cadeiras)' : '') + ' · seg a sáb');
+  const semanas = pfMinAbertos(ini, fim) / minSemana;
+  if (semanas >= 1) { set('pf-semana-at', pfHoras(ocupado / semanas)); set('pf-semana-at-l', 'atendidas por semana (média de ' + semanas.toFixed(1).replace('.', ',') + ' semanas)'); }
+  else { set('pf-semana-at', pfHoras(ocupado)); set('pf-semana-at-l', 'atendidas até agora (menos de 1 semana)'); }
   document.getElementById('pf-ocup-bar').style.width = ocup.toFixed(1) + '%';
   document.getElementById('pf-ocup-bar').style.background = ocup >= 70 ? 'var(--green)' : ocup >= 40 ? 'var(--orange)' : 'var(--red)';
   set('pf-vazia-sub', aberto ? `Ocupação ${Math.round(ocup)}% · ${pfHoras(ocupado)} atendendo de ${pfHoras(aberto)} abertos${cadeiras > 1 ? ' (' + cadeiras + ' cadeiras)' : ''} · ${Math.round(100 - ocup)}% do tempo vazia` : 'A barbearia ainda não abriu neste período.');
