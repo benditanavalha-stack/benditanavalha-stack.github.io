@@ -708,6 +708,10 @@ textarea.form-input{resize:vertical}
   #page-despesas .stats-row{ grid-template-columns:1fr 1fr !important; }
 }
 
+/* Resumo financeiro */
+.fin-formas{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+@media (max-width:900px){.fin-formas{grid-template-columns:repeat(3,1fr)}}
+#fin-tbody tr.sel td{background:rgba(238,98,21,.10)}
 /* Melhores clientes */
 .mc-stats{grid-template-columns:repeat(4,1fr)}
 @media (max-width:900px){.mc-stats{grid-template-columns:1fr 1fr}}
@@ -1110,111 +1114,42 @@ textarea.form-input{resize:vertical}
 
       <!-- ══ FINANCEIRO ══ -->
       <div class="page" id="page-financeiro">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:16px">
+          <div class="tab-bar" style="margin:0">
+            <div class="tab" data-v="mes" onclick="finVista('mes')">Mês</div>
+            <div class="tab active" data-v="ano" onclick="finVista('ano')">Ano</div>
+            <div class="tab" data-v="todos" onclick="finVista('todos')">Todos os anos</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <select id="fin-mes" class="form-input" style="width:auto;padding:7px 12px;display:none" onchange="renderFinanceiro()"></select>
+            <select id="fin-ano" class="form-input" style="width:auto;padding:7px 12px" onchange="renderFinanceiro()"></select>
+            <button class="btn btn-ghost" onclick="exportarFinanceiro()">Exportar</button>
+          </div>
+        </div>
         <div class="fin-cards">
-          <div class="fin-card">
-            <div class="fin-label">Receita — Nov/26</div>
-            <div class="fin-val">R$ 660</div>
-          </div>
-          <div class="fin-card">
-            <div class="fin-label">Despesas — Nov/26</div>
-            <div class="fin-val">R$ 0</div>
-          </div>
-          <div class="fin-card featured">
-            <div class="fin-label">Lucro — Nov/26</div>
-            <div class="fin-val">R$ 660</div>
-          </div>
+          <div class="fin-card"><div class="fin-label" id="fin-l-rec">Receita</div><div class="fin-val" id="fin-rec">–</div><div style="font-size:12px;color:var(--text-3);margin-top:4px" id="fin-rec-sub"></div></div>
+          <div class="fin-card"><div class="fin-label" id="fin-l-desp">Despesas</div><div class="fin-val" id="fin-desp">–</div><div style="font-size:12px;color:var(--text-3);margin-top:4px" id="fin-desp-sub"></div></div>
+          <div class="fin-card featured"><div class="fin-label" id="fin-l-luc">Lucro</div><div class="fin-val" id="fin-luc">–</div><div style="font-size:12px;color:#fff;opacity:.85;margin-top:4px" id="fin-luc-sub"></div></div>
         </div>
         <div class="chart-card">
           <div class="chart-card-header">
-            <div class="chart-title">Receita × Despesa — 2026</div>
-            <div class="chart-meta">
-              <div class="chart-meta-item">Melhor mês <span style="color:var(--green)">R$ 2.160</span></div>
-              <div class="chart-meta-item">Pior mês <span style="color:var(--red)">R$ 690</span></div>
-              <div class="chart-meta-item">Média <span>R$ 1.506</span></div>
-            </div>
+            <div class="chart-title" id="fin-chart-t">Receita × Despesa</div>
+            <div class="chart-meta" id="fin-chart-meta"></div>
           </div>
-          <svg class="bar-chart-svg" viewBox="0 0 760 160" preserveAspectRatio="none" style="height:160px">
-            <!-- Grid lines -->
-            <line x1="0" y1="0" x2="760" y2="0" stroke="var(--border)" stroke-width="1"/>
-            <line x1="0" y1="40" x2="760" y2="40" stroke="var(--border)" stroke-width="1"/>
-            <line x1="0" y1="80" x2="760" y2="80" stroke="var(--border)" stroke-width="1"/>
-            <line x1="0" y1="120" x2="760" y2="120" stroke="var(--border)" stroke-width="1"/>
-            <!-- Bars: data = [1300,1750,1500,1900,690,2010,1250,1600,2160,2050,660,0] max=2160 -->
-            <!-- Jan -->
-            <rect x="4"   y="39"  width="52" height="81" rx="4" fill="var(--orange)" opacity=".8"/>
-            <!-- Feb -->
-            <rect x="67"  y="17"  width="52" height="103" rx="4" fill="var(--orange)" opacity=".8"/>
-            <!-- Mar -->
-            <rect x="130" y="30"  width="52" height="90" rx="4" fill="var(--orange)" opacity=".8"/>
-            <!-- Apr -->
-            <rect x="193" y="12"  width="52" height="108" rx="4" fill="var(--orange)" opacity=".8"/>
-            <!-- May -->
-            <rect x="256" y="88"  width="52" height="32"  rx="4" fill="var(--orange)" opacity=".8"/>
-            <!-- Jun -->
-            <rect x="319" y="7"   width="52" height="113" rx="4" fill="var(--orange)"/>
-            <!-- Jul -->
-            <rect x="382" y="45"  width="52" height="75" rx="4" fill="var(--orange)" opacity=".8"/>
-            <!-- Aug -->
-            <rect x="445" y="25"  width="52" height="95" rx="4" fill="var(--orange)" opacity=".8"/>
-            <!-- Sep -->
-            <rect x="508" y="0"   width="52" height="120" rx="4" fill="var(--orange)"/>
-            <!-- Oct -->
-            <rect x="571" y="3"   width="52" height="117" rx="4" fill="var(--orange)" opacity=".9"/>
-            <!-- Nov (partial) -->
-            <rect x="634" y="93"  width="52" height="27"  rx="4" fill="var(--orange)" opacity=".6"/>
-            <!-- Dec -->
-            <rect x="697" y="118" width="52" height="2"   rx="4" fill="var(--border)"/>
-            <!-- Month labels -->
-            <text x="30"  y="145" text-anchor="middle" font-size="10" fill="var(--text-3)" font-family="Inter">Jan</text>
-            <text x="93"  y="145" text-anchor="middle" font-size="10" fill="var(--text-3)" font-family="Inter">Fev</text>
-            <text x="156" y="145" text-anchor="middle" font-size="10" fill="var(--text-3)" font-family="Inter">Mar</text>
-            <text x="219" y="145" text-anchor="middle" font-size="10" fill="var(--text-3)" font-family="Inter">Abr</text>
-            <text x="282" y="145" text-anchor="middle" font-size="10" fill="var(--text-3)" font-family="Inter">Mai</text>
-            <text x="345" y="145" text-anchor="middle" font-size="10" fill="var(--text-3)" font-family="Inter">Jun</text>
-            <text x="408" y="145" text-anchor="middle" font-size="10" fill="var(--text-3)" font-family="Inter">Jul</text>
-            <text x="471" y="145" text-anchor="middle" font-size="10" fill="var(--text-3)" font-family="Inter">Ago</text>
-            <text x="534" y="145" text-anchor="middle" font-size="10" fill="var(--text-3)" font-family="Inter">Set</text>
-            <text x="597" y="145" text-anchor="middle" font-size="10" fill="var(--text-3)" font-family="Inter">Out</text>
-            <text x="660" y="145" text-anchor="middle" font-size="10" fill="var(--text-3)" font-family="Inter" font-weight="700">Nov</text>
-            <text x="723" y="145" text-anchor="middle" font-size="10" fill="var(--text-3)" font-family="Inter">Dez</text>
-          </svg>
+          <div style="display:flex;gap:14px;font-size:11px;color:var(--text-2);margin:-4px 0 8px"><span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--orange);vertical-align:-1px"></span> Receita</span><span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#8A8580;vertical-align:-1px"></span> Despesas</span></div>
+          <div id="fin-chart" style="position:relative"></div>
         </div>
-        <!-- Payment methods -->
         <div class="chart-card">
-          <div class="chart-title" style="margin-bottom:16px">Formas de pagamento — Nov/26</div>
-          <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:12px">
-            <div style="text-align:center">
-              <div style="font-size:11px;color:var(--text-3);margin-bottom:4px">Dinheiro</div>
-              <div style="font-family:var(--font-display);font-size:15px;font-weight:700;color:var(--green)">R$660</div>
-              <div style="font-size:10px;color:var(--text-3)">100%</div>
-            </div>
-            <div style="text-align:center">
-              <div style="font-size:11px;color:var(--text-3);margin-bottom:4px">PIX</div>
-              <div style="font-family:var(--font-display);font-size:15px;font-weight:700;color:var(--text-3)">R$0</div>
-              <div style="font-size:10px;color:var(--text-3)">0%</div>
-            </div>
-            <div style="text-align:center">
-              <div style="font-size:11px;color:var(--text-3);margin-bottom:4px">Crédito</div>
-              <div style="font-family:var(--font-display);font-size:15px;font-weight:700;color:var(--text-3)">R$0</div>
-              <div style="font-size:10px;color:var(--text-3)">0%</div>
-            </div>
-            <div style="text-align:center">
-              <div style="font-size:11px;color:var(--text-3);margin-bottom:4px">Débito</div>
-              <div style="font-family:var(--font-display);font-size:15px;font-weight:700;color:var(--text-3)">R$0</div>
-              <div style="font-size:10px;color:var(--text-3)">0%</div>
-            </div>
-            <div style="text-align:center">
-              <div style="font-size:11px;color:var(--text-3);margin-bottom:4px">Cheque</div>
-              <div style="font-family:var(--font-display);font-size:15px;font-weight:700;color:var(--text-3)">R$0</div>
-              <div style="font-size:10px;color:var(--text-3)">0%</div>
-            </div>
-            <div style="text-align:center">
-              <div style="font-size:11px;color:var(--text-3);margin-bottom:4px">Cortesia</div>
-              <div style="font-family:var(--font-display);font-size:15px;font-weight:700;color:var(--text-3)">R$0</div>
-              <div style="font-size:10px;color:var(--text-3)">0%</div>
-            </div>
-          </div>
+          <div class="chart-title" style="margin-bottom:16px" id="fin-formas-t">Formas de pagamento</div>
+          <div id="fin-formas" class="fin-formas"></div>
         </div>
+        <div class="table-wrap" style="margin-top:4px">
+          <table>
+            <thead><tr><th id="fin-tab-col">Mês</th><th>Receita</th><th>Despesas</th><th>Lucro</th><th class="hide-sm">Atendimentos</th><th class="hide-sm">Ticket médio</th></tr></thead>
+            <tbody id="fin-tbody"><tr><td colspan="6" style="text-align:center;padding:30px;color:var(--text-3)">Carregando…</td></tr></tbody>
+          </table>
+        </div>
+        <div style="font-size:12px;color:var(--text-3);margin-top:10px">Receita = atendimentos pagos + mensalidades dos planos. Despesas = lançamentos da página Despesas.</div>
       </div>
 
       <!-- ══ PLANOS ══ -->
@@ -1884,7 +1819,7 @@ textarea.form-input{resize:vertical}
 const pages = {
   agenda:       { title: 'Agenda',                action: 'Novo Agendamento',      page: 'agenda' },
   clientes:     { title: 'Clientes & Anamneses',  action: 'Novo Cliente',          page: 'clientes' },
-  financeiro:   { title: 'Resumo Financeiro',     action: 'Exportar',              page: 'financeiro' },
+  financeiro:   { title: 'Resumo Financeiro',     action: null,                    page: 'financeiro' },
   planos:       { title: 'Planos de Assinatura',  action: 'Novo assinante',        page: 'planos' },
   cobrancas:    { title: 'Cobranças',             action: null,                    page: 'cobrancas' },
   profissionais:{ title: 'Profissionais',         action: null,                    page: 'profissionais' },
@@ -1924,6 +1859,7 @@ function nav(key, el) {
     if (cfg.page === 'despesas' && typeof carregarDespesas === 'function' && SESSAO) carregarDespesas();
     if (cfg.page === 'planos' && typeof carregarPlanos === 'function' && SESSAO) carregarPlanos();
     if (cfg.page === 'melhores' && typeof carregarMelhores === 'function' && SESSAO) carregarMelhores();
+    if (cfg.page === 'financeiro' && typeof carregarFinanceiro === 'function' && SESSAO) carregarFinanceiro();
   } else {
     document.getElementById('topbar-title').textContent = key;
     document.getElementById('page-placeholder').classList.add('active');
@@ -3344,6 +3280,135 @@ function exportarMelhores() {
   const csv = '\ufeff' + linhas.map(x => x.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(';')).join('\r\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
   a.download = 'melhores-clientes-' + document.getElementById('mc-periodo').value + '.csv'; a.click();
+}
+// ── Resumo financeiro (mês, ano e todos os anos) ──
+const ANO_INICIAL = 2016;
+let finVistaAtual = 'ano', finDados = null, finCarregadoEm = 0, finLinhas = [];
+async function carregarFinanceiro() {
+  const sa = document.getElementById('fin-ano'), sm = document.getElementById('fin-mes'), hoje = new Date();
+  if (!sa.options.length) {
+    for (let y = hoje.getFullYear(); y >= ANO_INICIAL; y--) sa.add(new Option(y, y));
+    NOMES_MES.forEach((n, i) => sm.add(new Option(n, i))); sm.value = hoje.getMonth();
+  }
+  if (!finDados || Date.now() - finCarregadoEm > 5 * 60000) {
+    document.getElementById('fin-tbody').innerHTML = '<tr><td colspan="6" style="text-align:center;padding:30px;color:var(--text-3)">Carregando todo o histórico…</td></tr>';
+    const de = new Date(ANO_INICIAL - 1, 0, 1).toISOString(), ate = new Date(hoje.getFullYear() + 1, 0, 1).toISOString();
+    const [ags, desp, pl] = await Promise.all([
+      mcTodos && Date.now() - mcCarregadoEm < 5 * 60000 ? Promise.resolve(mcTodos) : api('agendamentos', { de, ate: new Date().toISOString() }).catch(e => { showToast('❌ ' + e.message, 8000); return []; }),
+      api('despesas', { de, ate }).catch(() => []),
+      api('pagamentosPlanos', { de, ate }).catch(() => []),
+    ]);
+    if (!mcTodos) { mcTodos = ags; mcCarregadoEm = Date.now(); }
+    finDados = { ags, desp, pl }; finCarregadoEm = Date.now();
+  }
+  renderFinanceiro();
+}
+function finVista(v) {
+  finVistaAtual = v;
+  document.querySelectorAll('#page-financeiro .tab').forEach(t => t.classList.toggle('active', t.dataset.v === v));
+  document.getElementById('fin-mes').style.display = v === 'mes' ? '' : 'none';
+  document.getElementById('fin-ano').style.display = v === 'todos' ? 'none' : '';
+  renderFinanceiro();
+}
+function finAgrupar(chaveDe) {
+  const g = {}, nova = () => ({ rec: 0, desp: 0, n: 0, planos: 0, despPagas: 0, formas: {} });
+  const add = (k) => g[k] || (g[k] = nova());
+  finDados.ags.forEach(a => {
+    if (situacao(a) !== 'pago') return;
+    const k = chaveDe(new Date(a.data_hora)); if (k == null) return;
+    const x = add(k), v = Number(a.valor || 0); x.rec += v; x.n++;
+    const f = ['Dinheiro', 'Pix', 'Crédito', 'Débito', 'Plano'].indexOf(a.forma_pagamento) >= 0 ? a.forma_pagamento : 'Não informado';
+    const fx = x.formas[f] || (x.formas[f] = { v: 0, n: 0 }); fx.v += v; fx.n++;
+  });
+  finDados.pl.forEach(p => {
+    const k = chaveDe(new Date(p.data)); if (k == null) return;
+    const x = add(k), v = Number(p.valor || 0); x.rec += v; x.planos += v;
+    const f = 'Mensalidade (' + (p.forma_pagamento || '?') + ')', fx = x.formas['Mensalidades'] || (x.formas['Mensalidades'] = { v: 0, n: 0 }); fx.v += v; fx.n++;
+  });
+  finDados.desp.forEach(d => {
+    const k = chaveDe(new Date(d.data)); if (k == null) return;
+    const x = add(k); x.desp += Number(d.valor || 0); if (d.pago) x.despPagas += Number(d.valor || 0);
+  });
+  return { g, nova };
+}
+function finSoma(lista, nova) {
+  const t = nova();
+  lista.forEach(x => { t.rec += x.rec; t.desp += x.desp; t.n += x.n; t.planos += x.planos; t.despPagas += x.despPagas;
+    Object.keys(x.formas).forEach(f => { const fx = t.formas[f] || (t.formas[f] = { v: 0, n: 0 }); fx.v += x.formas[f].v; fx.n += x.formas[f].n; }); });
+  return t;
+}
+function finGrafico(labels, dados, destaque) {
+  const W = 760, H = 142, base = 140, n = labels.length, slot = W / n, bw = Math.min(26, slot / 2 - 4);
+  const max = Math.max(1, ...dados.map(d => Math.max(d.rec, d.desp)));
+  const h = v => v > 0 ? Math.max(2, v / max * 125) : 0;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:170px;display:block">`;
+  [0, .25, .5, .75].forEach(f => svg += `<line x1="0" y1="${base - f * 125 - (f ? 0 : 0)}" x2="${W}" y2="${base - f * 125}" stroke="var(--border)" stroke-width="1"/>`);
+  dados.forEach((d, i) => {
+    const cx = slot * i + slot / 2, op = destaque == null || destaque === i ? 1 : .45;
+    svg += `<rect x="${cx - bw - 1}" y="${base - h(d.rec)}" width="${bw}" height="${h(d.rec)}" rx="3" fill="var(--orange)" opacity="${op}"><title>${labels[i]} · Receita ${brl(d.rec)}</title></rect>`;
+    svg += `<rect x="${cx + 1}" y="${base - h(d.desp)}" width="${bw}" height="${h(d.desp)}" rx="3" fill="#8A8580" opacity="${op}"><title>${labels[i]} · Despesas ${brl(d.desp)}</title></rect>`;
+  });
+  // nomes fora do SVG, para a letra não ficar esticada
+  const nomes = `<div style="display:grid;grid-template-columns:repeat(${n},1fr);margin-top:6px">` + labels.map((l, i) =>
+    `<div style="text-align:center;font-size:13px;color:${destaque === i ? 'var(--text)' : 'var(--text-2)'};font-weight:${destaque === i ? 700 : 500}">${l}</div>`).join('') + '</div>';
+  return svg + '</svg>' + nomes;
+}
+function renderFinanceiro() {
+  if (!finDados) return;
+  const ano = Number(document.getElementById('fin-ano').value), mes = Number(document.getElementById('fin-mes').value);
+  const hoje = new Date(), abrev = NOMES_MES.map(m => m.slice(0, 3));
+  let labels, dados, total, rotulo, col, destaque = null, nomes;
+  const { g, nova } = finVistaAtual === 'todos' ? finAgrupar(d => d.getFullYear() >= ANO_INICIAL ? d.getFullYear() : null) : finAgrupar(d => d.getFullYear() === ano ? d.getMonth() : null);
+  if (finVistaAtual === 'todos') {
+    const anos = []; for (let y = ANO_INICIAL; y <= hoje.getFullYear(); y++) anos.push(y);
+    labels = anos.map(String); nomes = labels; dados = anos.map(y => g[y] || nova()); total = finSoma(dados, nova);
+    rotulo = ANO_INICIAL + '–' + hoje.getFullYear(); col = 'Ano';
+  } else {
+    labels = abrev; nomes = NOMES_MES; dados = NOMES_MES.map((_, i) => g[i] || nova());
+    if (finVistaAtual === 'mes') { total = dados[mes]; destaque = mes; rotulo = abrev[mes] + '/' + String(ano).slice(2); }
+    else { total = finSoma(dados, nova); rotulo = String(ano); }
+    col = 'Mês';
+  }
+  const set = (id, v) => document.getElementById(id).textContent = v;
+  set('fin-l-rec', 'Receita — ' + rotulo); set('fin-l-desp', 'Despesas — ' + rotulo); set('fin-l-luc', 'Lucro — ' + rotulo);
+  set('fin-rec', brl(total.rec)); set('fin-desp', brl(total.desp)); set('fin-luc', brl(total.rec - total.desp));
+  set('fin-rec-sub', total.n.toLocaleString('pt-BR') + ' atendimentos' + (total.n ? ' · ticket ' + brl((total.rec - total.planos) / total.n) : '') + (total.planos ? ' · planos ' + brl(total.planos) : ''));
+  set('fin-desp-sub', total.desp ? 'pagas ' + brl(total.despPagas) + ' · a pagar ' + brl(total.desp - total.despPagas) : '');
+  set('fin-luc-sub', total.rec ? 'margem ' + Math.round((total.rec - total.desp) / total.rec * 100) + '%' : '');
+  set('fin-chart-t', 'Receita × Despesa — ' + (finVistaAtual === 'todos' ? 'por ano' : ano));
+  const comRec = dados.map((d, i) => [d.rec, i]).filter(x => x[0] > 0);
+  const melhor = comRec.slice().sort((a, b) => b[0] - a[0])[0], pior = comRec.slice().sort((a, b) => a[0] - b[0])[0];
+  document.getElementById('fin-chart-meta').innerHTML = !comRec.length ? '' :
+    `<div class="chart-meta-item">Melhor ${finVistaAtual === 'todos' ? 'ano' : 'mês'} <span style="color:var(--green)">${labels[melhor[1]]} ${brl(melhor[0])}</span></div>
+     <div class="chart-meta-item">Pior <span style="color:var(--red)">${labels[pior[1]]} ${brl(pior[0])}</span></div>
+     <div class="chart-meta-item">Média <span>${brl(comRec.reduce((t, x) => t + x[0], 0) / comRec.length)}</span></div>`;
+  document.getElementById('fin-chart').innerHTML = finGrafico(labels, dados, destaque);
+  set('fin-formas-t', 'Formas de pagamento — ' + rotulo);
+  const ordemF = ['Dinheiro', 'Pix', 'Crédito', 'Débito', 'Plano', 'Mensalidades', 'Não informado'];
+  const fs = ordemF.filter(f => total.formas[f] || ['Dinheiro', 'Pix', 'Crédito', 'Débito'].indexOf(f) >= 0);
+  document.getElementById('fin-formas').innerHTML = fs.map(f => { const x = total.formas[f] || { v: 0, n: 0 }, pct = total.rec ? Math.round(x.v / total.rec * 100) : 0;
+    return `<div style="text-align:center"><div style="font-size:12px;color:var(--text-2);margin-bottom:4px">${f === 'Plano' ? 'Plano (sem cobrar)' : f}</div>
+      <div style="font-family:var(--font-display);font-size:16px;font-weight:700;color:${x.v ? 'var(--green)' : f === 'Não informado' && x.n ? 'var(--red)' : 'var(--text-3)'}">${brl(x.v)}</div>
+      <div style="font-size:11px;color:var(--text-3)">${pct}% · ${x.n} ${f === 'Mensalidades' ? 'pagto' + (x.n === 1 ? '' : 's') : 'atend.'}</div></div>`; }).join('');
+  set('fin-tab-col', col);
+  finLinhas = dados.map((d, i) => ({ nome: nomes[i], d })).filter((x, i) => finVistaAtual === 'todos' || !(ano === hoje.getFullYear() && i > hoje.getMonth()) || x.d.rec || x.d.desp);
+  const linha = (nome, d, cls, i) => `<tr class="${cls || ''}" ${i != null ? `style="cursor:pointer" onclick="finClicar(${i})"` : ''}><td><b>${nome}</b></td><td style="color:var(--green);font-weight:700">${brl(d.rec)}</td><td>${brl(d.desp)}</td>
+    <td style="font-weight:700;color:${d.rec - d.desp >= 0 ? 'var(--text)' : 'var(--red)'}">${brl(d.rec - d.desp)}</td><td class="hide-sm">${d.n.toLocaleString('pt-BR')}</td><td class="hide-sm">${d.n ? brl((d.rec - d.planos) / d.n) : '–'}</td></tr>`;
+  const tot = finVistaAtual === 'mes' ? finSoma(dados, nova) : total;
+  document.getElementById('fin-tbody').innerHTML = finLinhas.map((x, k) => linha(x.nome, x.d, destaque != null && nomes.indexOf(x.nome) === destaque ? 'sel' : '', nomes.indexOf(x.nome))).join('')
+    + linha('Total ' + (finVistaAtual === 'todos' ? rotulo : ano), tot, '', null).replace('<tr class="" ', '<tr class="" style="border-top:2px solid var(--border)" ');
+}
+function finClicar(i) {
+  if (finVistaAtual === 'todos') { document.getElementById('fin-ano').value = ANO_INICIAL + i; finVista('ano'); }
+  else { document.getElementById('fin-mes').value = i; finVista('mes'); }
+}
+function exportarFinanceiro() {
+  if (!finLinhas.length) { showToast('Nada para exportar'); return; }
+  const n = v => v.toFixed(2).replace('.', ',');
+  const linhas = [[finVistaAtual === 'todos' ? 'Ano' : 'Mês', 'Receita', 'Despesas', 'Lucro', 'Atendimentos', 'Mensalidades de planos']].concat(finLinhas.map(x => [x.nome, n(x.d.rec), n(x.d.desp), n(x.d.rec - x.d.desp), x.d.n, n(x.d.planos)]));
+  const csv = '﻿' + linhas.map(l => l.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(';')).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'resumo-financeiro-' + (finVistaAtual === 'todos' ? 'todos-os-anos' : document.getElementById('fin-ano').value) + '.csv'; a.click();
 }
 function avisoV9(msg) { return /desconhecida/i.test(msg) ? 'Atualize o código no Apps Script (versão 9) e publique uma nova versão da implantação "Agenda".' : msg; }
 
