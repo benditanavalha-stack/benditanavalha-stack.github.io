@@ -1698,6 +1698,35 @@ textarea.form-input{resize:vertical}
 
 
 
+
+<!-- ── Ficha do cliente ── -->
+<div id="ficha-overlay" style="display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.45);align-items:flex-start;justify-content:center;padding:24px 12px;overflow-y:auto" onclick="if(event.target===this)fecharFicha()">
+  <div style="background:var(--surface);border-radius:14px;width:100%;max-width:720px;box-shadow:0 10px 40px rgba(0,0,0,.3);overflow:hidden">
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:18px 20px;border-bottom:1px solid var(--border)">
+      <div style="display:flex;align-items:center;gap:12px"><div id="ficha-av" class="cav" style="width:42px;height:42px;font-size:18px;background:var(--orange)">?</div>
+        <div><div id="ficha-nome-t" style="font-weight:700;font-size:18px"></div><div id="ficha-sub" style="font-size:12px;color:var(--text-2)"></div></div></div>
+      <button class="btn btn-ghost" style="padding:4px 10px" onclick="fecharFicha()">✕</button>
+    </div>
+    <div id="ficha-stats" style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:14px 20px"></div>
+    <div style="padding:0 20px 6px;display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div><div class="form-label" style="margin-bottom:5px">Nome</div><input id="ficha-nome" class="form-input" maxlength="120"></div>
+      <div><div class="form-label" style="margin-bottom:5px">Telefone / WhatsApp</div><input id="ficha-tel" class="form-input" type="tel" maxlength="20"></div>
+      <div style="grid-column:1/-1"><div class="form-label" style="margin-bottom:5px">E-mail</div><input id="ficha-email" class="form-input" type="email" maxlength="120"></div>
+      <div style="grid-column:1/-1"><div class="form-label" style="margin-bottom:5px">Observações / anamnese (preferências, corte, alergias…)</div><textarea id="ficha-obs" class="form-input" rows="3" style="width:100%;resize:vertical"></textarea></div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;padding:10px 20px 14px;border-bottom:1px solid var(--border)">
+      <button class="btn btn-primary" id="ficha-salvar" onclick="salvarFicha()">Salvar alterações</button>
+      <button class="btn btn-ghost" onclick="agendarDaFicha()">+ Novo agendamento</button>
+      <button class="btn btn-ghost" onclick="whatsDaFicha('')">💬 WhatsApp</button>
+      <button class="btn btn-ghost" onclick="whatsDaFicha('info')">Enviar informações</button>
+      <button class="btn btn-ghost" onclick="whatsDaFicha('agendar')">Enviar como agendar</button>
+    </div>
+    <div style="padding:14px 20px 18px">
+      <div style="font-weight:700;margin-bottom:8px">Histórico de atendimentos</div>
+      <div id="ficha-hist" style="max-height:320px;overflow-y:auto;border:1px solid var(--border);border-radius:10px"></div>
+    </div>
+  </div>
+</div>
 <!-- ── Profissional (adicionar / editar) ── -->
 <div id="prof-overlay" style="display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.45);align-items:center;justify-content:center;padding:16px" onclick="if(event.target===this)fecharProf()">
   <div style="background:var(--surface);border-radius:14px;padding:22px;width:100%;max-width:400px;box-shadow:0 10px 40px rgba(0,0,0,.3)">
@@ -2312,9 +2341,70 @@ function renderClientesTable(list, busca) {
   }).join('');
 }
 
-function verCliente(id) {
-  const c = clientesDB.find(x => String(x.id) === String(id));
-  if (c) showToast('Cliente: ' + c.nome + (c.telefone ? ' · ' + c.telefone : ''));
+let fichaAtual = null;
+async function verCliente(id) {
+  const c = clientesDB.find(x => String(x.id) === String(id)); if (!c) return;
+  fichaAtual = c;
+  document.getElementById('ficha-av').textContent = (c.nome || '?')[0].toUpperCase();
+  document.getElementById('ficha-nome-t').textContent = c.nome;
+  document.getElementById('ficha-sub').textContent = c.telefone ? c.telefone.replace(/^(\d{2})(\d{4,5})(\d{4})$/, '($1) $2-$3') : 'sem telefone';
+  document.getElementById('ficha-nome').value = c.nome || '';
+  document.getElementById('ficha-tel').value = c.telefone || '';
+  document.getElementById('ficha-email').value = c.email || '';
+  document.getElementById('ficha-obs').value = c.observacoes || '';
+  document.getElementById('ficha-stats').innerHTML = '';
+  document.getElementById('ficha-hist').innerHTML = '<div style="padding:20px;text-align:center;color:var(--text-3)">Carregando histórico…</div>';
+  document.getElementById('ficha-overlay').style.display = 'flex';
+  let hist = [];
+  try { hist = await api('historicoCliente', { cliente_id: c.id }); }
+  catch(e) {
+    document.getElementById('ficha-hist').innerHTML = '<div style="padding:20px;text-align:center;color:var(--text-3)">' + esc(/desconhecida/i.test(e.message) ? 'Para ver o histórico, atualize o código no Apps Script (versão 6) e publique uma nova versão da implantação "Agenda".' : e.message) + '</div>';
+    return;
+  }
+  if (fichaAtual !== c) return;
+  const agora = Date.now();
+  const feitos = hist.filter(a => new Date(a.data_hora).getTime() <= agora && a.status !== 'faltou');
+  const futuros = hist.filter(a => new Date(a.data_hora).getTime() > agora).sort((x, y) => new Date(x.data_hora) - new Date(y.data_hora));
+  const gasto = feitos.reduce((t, a) => t + Number(a.valor || 0), 0);
+  const fmt = d => new Date(d).toLocaleDateString('pt-BR');
+  const card = (rot, val) => `<div style="background:var(--surface-2);border-radius:10px;padding:10px 12px"><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-2)">${rot}</div><div style="font-weight:700;font-size:16px;margin-top:2px">${val}</div></div>`;
+  document.getElementById('ficha-stats').innerHTML = card('Atendimentos', feitos.length) + card('Total gasto', brl(gasto))
+    + card('Última visita', feitos[0] ? fmt(feitos[0].data_hora) : '—') + card('Próximo horário', futuros[0] ? fmt(futuros[0].data_hora) + ' ' + hhmm(new Date(futuros[0].data_hora)) : '—');
+  document.getElementById('ficha-hist').innerHTML = !hist.length ? '<div style="padding:20px;text-align:center;color:var(--text-3)">Nenhum atendimento registrado.</div>'
+    : '<table style="width:100%"><thead><tr><th>Data</th><th>Serviço</th><th>Valor</th><th>Situação</th></tr></thead><tbody>' + hist.map(a => {
+      const d = new Date(a.data_hora), fut = d.getTime() > agora;
+      const sit = a.status === 'faltou' ? 'Faltou' : fut ? 'Agendado' : a.pagamento === 'pendente' ? 'Pendente' : 'Pago' + (a.forma_pagamento && a.forma_pagamento !== 'não informado' ? ' · ' + a.forma_pagamento : '');
+      return `<tr><td>${fmt(d)} ${hhmm(d)}</td><td>${esc(a.servico_nome)}</td><td>${brl(a.valor)}</td><td>${esc(sit)}</td></tr>`;
+    }).join('') + '</tbody></table>';
+}
+function fecharFicha() { document.getElementById('ficha-overlay').style.display = 'none'; fichaAtual = null; }
+async function salvarFicha() {
+  if (!fichaAtual) return;
+  const b = document.getElementById('ficha-salvar'); b.disabled = true;
+  try {
+    const r = await api('salvarCliente', { id: fichaAtual.id, nome: document.getElementById('ficha-nome').value.trim(),
+      telefone: document.getElementById('ficha-tel').value.trim(), email: document.getElementById('ficha-email').value.trim(),
+      observacoes: document.getElementById('ficha-obs').value });
+    Object.assign(fichaAtual, r);
+    document.getElementById('ficha-nome-t').textContent = r.nome;
+    showToast('✓ Cliente salvo');
+    const bq = document.getElementById('busca-cliente');
+    renderClientesTable(bq && bq.value ? buscarClientes(bq.value) : clientesDB, bq && bq.value);
+  } catch(e) { showToast('❌ ' + (/desconhecida/i.test(e.message) ? 'Atualize o código no Apps Script (versão 6) para salvar a ficha.' : e.message), 8000); }
+  b.disabled = false;
+}
+function agendarDaFicha() {
+  if (!fichaAtual) return;
+  const nome = fichaAtual.nome, tel = document.getElementById('ficha-tel').value.trim();
+  fecharFicha(); openModal();
+  document.getElementById('modal-cliente').value = nome;
+  const t = document.getElementById('modal-telefone'); if (t) t.value = tel;
+}
+function whatsDaFicha(chave) {
+  if (!fichaAtual) return;
+  const tel = document.getElementById('ficha-tel').value.trim() || fichaAtual.telefone;
+  if (!tel) { showToast('⚠️ Cadastre o telefone do cliente'); return; }
+  abrirWhatsApp(tel, chave ? montarMsg(chave, { cliente_nome: fichaAtual.nome }) : '');
 }
 
 let _buscaPronta = false;
