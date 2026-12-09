@@ -1261,6 +1261,12 @@ textarea.form-input{resize:vertical}
           <button class="period-btn" data-p="semana" onclick="pfPeriodo('semana')">Semana Atual</button>
           <button class="period-btn" data-p="hoje" onclick="pfPeriodo('hoje')">Hoje</button>
           <button class="period-btn" data-p="mesant" onclick="pfPeriodo('mesant')">Mês Passado</button>
+          <button class="period-btn" data-p="custom" onclick="pfAbrirCustom()">📅 Definir período</button>
+        </div>
+        <div id="pf-custom" style="display:none;align-items:flex-end;gap:10px;flex-wrap:wrap;margin:-4px 0 14px;padding:12px 14px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border)">
+          <div><div class="form-label">De</div><input id="pf-de" type="date" class="form-input" style="width:auto"></div>
+          <div><div class="form-label">Até</div><input id="pf-ate" type="date" class="form-input" style="width:auto"></div>
+          <button class="btn btn-primary" onclick="pfAplicarCustom()">Aplicar</button>
         </div>
         <div id="pf-datas" style="font-size:12px;color:var(--text-2);margin-bottom:16px"></div>
         <div id="pf-empresa" class="pf-grid">
@@ -3426,9 +3432,24 @@ const EXPED_INI = 9, EXPED_FIM = 20;   // horário de funcionamento
 let pfPer = 'mes', pfAbaAtual = 'empresa', pfAgs = [], pfDesp = [], pfPl = [];
 function pfAba(v) { pfAbaAtual = v; document.querySelectorAll('#page-performance .tab').forEach(t => t.classList.toggle('active', t.dataset.v === v));
   document.getElementById('pf-empresa').style.display = v === 'empresa' ? '' : 'none'; document.getElementById('pf-prof').style.display = v === 'prof' ? '' : 'none'; }
-function pfPeriodo(p) { pfPer = p; document.querySelectorAll('#page-performance .period-btn').forEach(b => b.classList.toggle('active', b.dataset.p === p)); carregarPerformance(); }
+let pfDe = null, pfAte = null;
+function pfMarcar(p) { document.querySelectorAll('#page-performance .period-btn').forEach(b => b.classList.toggle('active', b.dataset.p === p)); }
+function pfPeriodo(p) { pfPer = p; pfMarcar(p); document.getElementById('pf-custom').style.display = 'none'; carregarPerformance(); }
+function pfAbrirCustom() {
+  const box = document.getElementById('pf-custom'), h = new Date();
+  if (!document.getElementById('pf-de').value) { document.getElementById('pf-de').value = ymdLocal(new Date(h.getFullYear(), h.getMonth(), 1)); document.getElementById('pf-ate').value = ymdLocal(h); }
+  box.style.display = box.style.display === 'flex' ? 'none' : 'flex'; pfMarcar('custom');
+}
+function pfAplicarCustom() {
+  const de = document.getElementById('pf-de').value, ate = document.getElementById('pf-ate').value;
+  if (!de || !ate) { showToast('⚠️ Escolha as duas datas'); return; }
+  if (de > ate) { showToast('⚠️ A data "De" precisa ser antes da data "Até"'); return; }
+  pfDe = dataLocal(de, '00:00'); pfAte = dataLocal(ate, '00:00'); pfAte.setDate(pfAte.getDate() + 1);
+  pfPer = 'custom'; pfMarcar('custom'); carregarPerformance();
+}
 function pfIntervalo() {
   const h = new Date(), y = h.getFullYear(), m = h.getMonth(), d = h.getDate();
+  if (pfPer === 'custom' && pfDe) return [pfDe, pfAte];
   if (pfPer === 'hoje') return [new Date(y, m, d), new Date(y, m, d + 1)];
   if (pfPer === 'semana') { const dw = (h.getDay() + 6) % 7; return [new Date(y, m, d - dw), new Date(y, m, d - dw + 7)]; }
   if (pfPer === 'mesant') return [new Date(y, m - 1, 1), new Date(y, m, 1)];
