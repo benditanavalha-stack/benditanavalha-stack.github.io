@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://benditanavalha.com.br/sitemap.xml
